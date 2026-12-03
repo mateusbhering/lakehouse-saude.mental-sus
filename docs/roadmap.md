@@ -39,12 +39,14 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
   → `silver.internacoes_saude_mental` (`03_silver_sih.sql`, SQL simples por enquanto)
 - `[ ]` Expectations (Lakeflow): `expect_or_drop` CID válido e município de MG;
   `expect` datas coerentes e dias ≥ 0
-- `[ ]` Referências: municípios IBGE, população, CID-10
+- `[~]` Referências: municípios IBGE e população 2025 → `silver.ref_municipios_mg`
+  (`ingestion/download_ibge.py` + `04_referencias_ibge.sql`); CID-10 (descrições) falta
 
 ### Gold
 
-- `[~]` Taxa de internação por 100 mil hab, município de residência × mês: **contagem** pronta
-  em `gold.internacoes_f_municipio_mes` (`04_gold_sih.sql`); falta a população para virar taxa
+- `[x]` Taxa de internação por 100 mil hab por município de residência: anual em
+  `gold.taxa_internacao_f_municipio_ano`; mensal (contagem + população) em
+  `gold.internacoes_f_municipio_mes` (`05_gold_sih.sql`). MG 2025: 126,6 por 100 mil
 - `[ ]` Sazonalidade: índice mês ÷ média anual, STL
 - `[ ]` Cobertura de CAPS por 100 mil hab, com peso por tipo de CAPS
 - `[ ]` Internação × rede: cobertura de CAPS vs taxa; evasão (`MUNIC_RES ≠ MUNIC_MOV`)
@@ -56,12 +58,11 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
 |---|---|---|
 | 1 | Databricks + armazenamento + Unity Catalog. PySUS baixa 12 meses do RDMG para a landing | `[x]` 2025 na landing |
 | 2 | Bronze com Auto Loader. Silver do SIH: CID, município, dedup, expectations | `[~]` bronze e dedup prontos; faltam município 7 dígitos e expectations (DLT) |
-| 3 · **MVP** | Referências (municípios, população). Gold de taxa por município × mês + dashboard | `[~]` MVP enxuto: gold de **contagem** + gráficos no notebook |
+| 3 · **MVP** | Referências (municípios, população). Gold de taxa por município × mês + dashboard | `[~]` gold com taxa + gráficos no notebook; falta o dashboard |
 | 4 | CNES e habilitações. Cobertura de CAPS e tabela internação × rede | `[ ]` |
 | 5 | SIM, sazonalidade, mais anos e Workflow agendado para novas competências | `[ ]` |
 
 ### Próximo passo
 
-MVP enxuto concluído (2025: 27.087 internações F de residentes de MG). Próximo: tabela
-de referência de municípios + população do IBGE, para ter nomes e transformar a contagem
-da gold em taxa por 100 mil habitantes.
+MVP com taxa concluído (2025: 27.087 internações F de residentes de MG, 126,6 por 100 mil).
+Próximo: dashboard AI/BI sobre as tabelas gold para fechar a semana 3.

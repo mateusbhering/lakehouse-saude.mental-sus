@@ -9,8 +9,9 @@ em Minas Gerais.
 Roteiro de 5 semanas e status de cada etapa: [docs/roadmap.md](docs/roadmap.md).
 
 **Etapa atual: MVP.** SIH-RD de MG de 2025 inteiro passando por bronze (Auto Loader),
-silver e gold, terminando em contagem de internações F00–F99 por município × mês.
-População/taxa, DLT com expectations, SIM, CNES e agendamento vêm depois.
+silver e gold, terminando na taxa de internação F00–F99 por 100 mil habitantes por
+município (com nomes e população do IBGE). DLT com expectations, SIM, CNES e agendamento
+vêm depois.
 
 ## Estrutura
 
@@ -19,7 +20,8 @@ docs/                  diagrama de arquitetura e roteiro
   arquitetura.png
   roadmap.md
 ingestion/             scripts locais de download (PySUS)
-  download_sih.py
+  download_sih.py      SIH-RD (DATASUS) via PySUS
+  download_ibge.py     municípios de MG + população (APIs do IBGE)
 databricks/
   setup/               SQL de criação de catálogo, schemas e volume
     01_create_objects.sql
@@ -27,7 +29,8 @@ databricks/
     01_exploracao_sih.py   exploração do Parquet bruto
     02_bronze_sih.py       Auto Loader → bronze.sih_rd
     03_silver_sih.sql      → silver.internacoes_saude_mental
-    04_gold_sih.sql        → gold.internacoes_f_municipio_mes + gráficos
+    04_referencias_ibge.sql → silver.ref_municipios_mg
+    05_gold_sih.sql        → gold.internacoes_f_municipio_mes, gold.taxa_internacao_f_municipio_ano
 data/                  saída local dos downloads (no .gitignore)
 requirements.txt
 ```
@@ -51,7 +54,13 @@ python ingestion/download_sih.py --ano 2024 --meses 1 2 3
 python ingestion/download_sih.py --ano 2023 --meses 1-12
 ```
 
-Saída: `data/sih/rd/RDMG2401.parquet` (~6,7 MB, 122.143 linhas × 113 colunas).
+Referência do IBGE (nomes, regiões e população estimada; padrão 2025):
+
+```powershell
+python ingestion/download_ibge.py --ano 2025
+```
+
+Saída do SIH: `data/sih/rd/RDMG2401.parquet` (~6,7 MB, 122.143 linhas × 113 colunas).
 Rodar de novo não baixa outra vez: arquivos que já existem são pulados.
 Use `--uf SP` para outra UF.
 
@@ -61,7 +70,8 @@ Abra o **SQL Editor** e rode `databricks/setup/01_create_objects.sql`. Ele cria:
 
 - catálogo `saude_mental`
 - schemas `landing`, `bronze`, `silver`, `gold`
-- volume `saude_mental.landing.datasus` (arquivos de entrada)
+- volume `saude_mental.landing.datasus` (arquivos de entrada do DATASUS)
+- volume `saude_mental.landing.ibge` (referência de municípios)
 - volume `saude_mental.bronze.checkpoints` (controle do Auto Loader)
 
 > **Free Edition:** se `CREATE CATALOG` falhar por permissão, use o catálogo
@@ -99,14 +109,17 @@ F20 esquizofrenia).
 
 ## 5. MVP: bronze → silver → gold
 
-Com os 12 meses de 2025 no Volume (`--ano 2025 --meses 1-12` + upload), importe os
-notebooks 02, 03 e 04 e rode **nessa ordem** (Run all em cada um, compute Serverless).
+Com os 12 meses de 2025 em `landing/datasus/sih/rd/` e o `municipios_mg_2025.parquet` em
+`landing/ibge/`, importe os notebooks 02 a 05 e rode **nessa ordem** (Run all em cada um,
+compute Serverless).
 
 | Notebook | Tabela | O que faz | Esperado (2025) |
 |---|---|---|---|
 | `02_bronze_sih.py` | `bronze.sih_rd` | Auto Loader lê os Parquet novos; tudo texto + `_arquivo_origem`, `_ingerido_em`, `_competencia` | 1.598.728 linhas, 12 competências |
 | `03_silver_sih.sql` | `silver.internacoes_saude_mental` | só `IDENT = 1` e CID `F*`, 1 linha por `N_AIH`, colunas tipadas | 27.280 internações |
-| `04_gold_sih.sql` | `gold.internacoes_f_municipio_mes` | residentes de MG, por competência × município × categoria CID | 27.087 internações, 789 municípios |
+| `04_referencias_ibge.sql` | `silver.ref_municipios_mg` | `read_files` do Parquet do IBGE | 853 municípios, 21.393.441 hab. |
+| `05_gold_sih.sql` | `gold.internacoes_f_municipio_mes` | residentes de MG, competência × município × categoria CID, com nome e população | 27.087 internações |
+| | `gold.taxa_internacao_f_municipio_ano` | todos os 853 municípios (0 quando não há internação) com taxa por 100 mil | MG: 126,6 por 100 mil |
 
 Para incluir um mês novo: baixe, suba para o Volume e rode os três de novo. A bronze
 processa só o arquivo novo; silver e gold são recriadas por inteiro (rápido nesse volume).
@@ -145,8 +158,14 @@ processa só o arquivo novo; silver e gold são recriadas por inteiro (rápido n
 - **Gold por residência e competência.** Conta pelo município onde o paciente mora
   (`MUNIC_RES`), não onde foi internado, e pelo mês de processamento da AIH
   (competência), como o TabNet. Só residentes de MG (código começando com `31`).
-- **Contagem, não taxa.** A taxa por 100 mil habitantes precisa da população do IBGE;
-  é o primeiro passo depois do MVP. Até lá, municípios grandes naturalmente lideram.
+- **Taxa por 100 mil com a estimativa do IBGE do mesmo ano** (SIDRA, tabela 6579). O
+  código de 6 dígitos do SIH é o de 7 do IBGE sem o dígito verificador; em 2025 todos os
+  códigos de MG do SIH casaram com o IBGE.
+- **Referência direto na silver.** A tabela de municípios é pequena, anual e já vem limpa
+  da API, então é lida com `read_files` sem passar por bronze/Auto Loader.
+- **Municípios pequenos oscilam.** Poucas internações mudam muito a taxa de uma cidade de
+  3 mil habitantes. Por isso a gold traz a taxa por região intermediária e o ranking de
+  municípios usa só os com 100 mil habitantes ou mais.
 - **Município com 6 dígitos.** O SIH usa o código IBGE sem o dígito verificador
   (ex.: `310620` = Belo Horizonte). Bases de população usam 7 dígitos; a conversão
   entra na silver.

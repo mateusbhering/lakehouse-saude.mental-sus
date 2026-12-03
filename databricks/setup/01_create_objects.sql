@@ -30,6 +30,9 @@ CREATE SCHEMA IF NOT EXISTS gold
 CREATE VOLUME IF NOT EXISTS landing.datasus
   COMMENT 'Arquivos do DATASUS (SIH, SIM, CNES) em Parquet';
 
+CREATE VOLUME IF NOT EXISTS landing.ibge
+  COMMENT 'Referências do IBGE (municípios, população) em Parquet';
+
 -- Volume para os checkpoints do Auto Loader (onde ele anota o que já leu).
 CREATE VOLUME IF NOT EXISTS bronze.checkpoints
   COMMENT 'Checkpoints e schemas inferidos do Auto Loader';
