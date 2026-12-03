@@ -1,0 +1,7 @@
+# Dados baixados localmente (grandes e públicos: não versionar)
+data/
+
+# Ambiente Python
+.venv/
+__pycache__/
+*.pyc
