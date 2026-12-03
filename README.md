@@ -8,8 +8,9 @@ em Minas Gerais.
 
 Roteiro de 5 semanas e status de cada etapa: [docs/roadmap.md](docs/roadmap.md).
 
-**Etapa atual (semana 1):** 1 mês de internações do SIH-RD de MG (jan/2024) explorável no
-Databricks. Auto Loader, DLT, SIM, CNES e Gold vêm nas próximas semanas.
+**Etapa atual: MVP.** SIH-RD de MG de 2025 inteiro passando por bronze (Auto Loader),
+silver e gold, terminando em contagem de internações F00–F99 por município × mês.
+População/taxa, DLT com expectations, SIM, CNES e agendamento vêm depois.
 
 ## Estrutura
 
@@ -22,8 +23,11 @@ ingestion/             scripts locais de download (PySUS)
 databricks/
   setup/               SQL de criação de catálogo, schemas e volume
     01_create_objects.sql
-  notebooks/           exploração (formato de notebook fonte do Databricks)
-    01_exploracao_sih.py
+  notebooks/           notebooks no formato fonte do Databricks
+    01_exploracao_sih.py   exploração do Parquet bruto
+    02_bronze_sih.py       Auto Loader → bronze.sih_rd
+    03_silver_sih.sql      → silver.internacoes_saude_mental
+    04_gold_sih.sql        → gold.internacoes_f_municipio_mes + gráficos
 data/                  saída local dos downloads (no .gitignore)
 requirements.txt
 ```
@@ -57,7 +61,8 @@ Abra o **SQL Editor** e rode `databricks/setup/01_create_objects.sql`. Ele cria:
 
 - catálogo `saude_mental`
 - schemas `landing`, `bronze`, `silver`, `gold`
-- volume `saude_mental.landing.datasus`
+- volume `saude_mental.landing.datasus` (arquivos de entrada)
+- volume `saude_mental.bronze.checkpoints` (controle do Auto Loader)
 
 > **Free Edition:** se `CREATE CATALOG` falhar por permissão, use o catálogo
 > `workspace` que já existe (troque o nome no SQL e no widget `catalogo` do notebook).
@@ -92,6 +97,20 @@ Valores esperados para jan/2024: 122.143 AIHs, sendo 571 de continuação (`IDEN
 e 2.294 com diagnóstico principal F00–F99 (mais frequentes: F10 álcool, F32 depressão,
 F20 esquizofrenia).
 
+## 5. MVP: bronze → silver → gold
+
+Com os 12 meses de 2025 no Volume (`--ano 2025 --meses 1-12` + upload), importe os
+notebooks 02, 03 e 04 e rode **nessa ordem** (Run all em cada um, compute Serverless).
+
+| Notebook | Tabela | O que faz | Esperado (2025) |
+|---|---|---|---|
+| `02_bronze_sih.py` | `bronze.sih_rd` | Auto Loader lê os Parquet novos; tudo texto + `_arquivo_origem`, `_ingerido_em`, `_competencia` | 1.598.728 linhas, 12 competências |
+| `03_silver_sih.sql` | `silver.internacoes_saude_mental` | só `IDENT = 1` e CID `F*`, 1 linha por `N_AIH`, colunas tipadas | 27.280 internações |
+| `04_gold_sih.sql` | `gold.internacoes_f_municipio_mes` | residentes de MG, por competência × município × categoria CID | 27.087 internações, 789 municípios |
+
+Para incluir um mês novo: baixe, suba para o Volume e rode os três de novo. A bronze
+processa só o arquivo novo; silver e gold são recriadas por inteiro (rápido nesse volume).
+
 ## Decisões e porquês
 
 - **Por que ingestão local e não no Databricks?** O FTP do DATASUS não é acessível
@@ -111,9 +130,23 @@ F20 esquizofrenia).
   Auto Loader de cada tabela bronze para o lugar certo na próxima etapa.
 - **Tudo como string.** O arquivo vem com as 113 colunas em texto, como no DBC.
   Mantemos assim na landing/bronze (fiel à fonte) e tipamos na silver.
-- **IDENT e duplicatas.** Já em um único mês há 29 `N_AIH` repetidos; AIHs de
-  continuação (`IDENT = 5`) também reaparecem entre competências. Por isso a
-  deduplicação por `N_AIH` está planejada para a silver.
+- **IDENT e duplicatas.** As AIHs de continuação (`IDENT = 5`, longa permanência)
+  repetem o `N_AIH` da internação em outras competências. Em 2025 eram 29.559 linhas F
+  para 27.463 `N_AIH` distintos. Filtrando `IDENT = 1` (mesmo critério do TabNet para
+  "internações"), cada `N_AIH` aparece uma única vez: essa é a deduplicação da silver.
+- **Schema muda com o tempo.** A partir de mar/2025 os arquivos têm uma coluna nova,
+  `FONTE_ORC`. O Auto Loader com `schemaEvolutionMode = addNewColumns` e a escrita com
+  `mergeSchema` absorvem isso: jan e fev ficam com a coluna nula.
+- **Auto Loader com `trigger(availableNow=True)`.** Processa o que há de novo e para.
+  É o modo que o compute serverless da Free Edition aceita, e o certo para dados mensais.
+- **Silver/gold em SQL simples, sem DLT (por enquanto).** No MVP cada camada é um
+  notebook com `CREATE OR REPLACE TABLE`, fácil de ler e depurar. Quando a lógica
+  estiver estável, a silver vira um pipeline Lakeflow (DLT) com expectations.
+- **Gold por residência e competência.** Conta pelo município onde o paciente mora
+  (`MUNIC_RES`), não onde foi internado, e pelo mês de processamento da AIH
+  (competência), como o TabNet. Só residentes de MG (código começando com `31`).
+- **Contagem, não taxa.** A taxa por 100 mil habitantes precisa da população do IBGE;
+  é o primeiro passo depois do MVP. Até lá, municípios grandes naturalmente lideram.
 - **Município com 6 dígitos.** O SIH usa o código IBGE sem o dígito verificador
   (ex.: `310620` = Belo Horizonte). Bases de população usam 7 dígitos; a conversão
   entra na silver.
