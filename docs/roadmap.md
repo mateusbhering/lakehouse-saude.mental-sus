@@ -58,11 +58,12 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
 |---|---|---|
 | 1 | Databricks + armazenamento + Unity Catalog. PySUS baixa 12 meses do RDMG para a landing | `[x]` 2025 na landing |
 | 2 | Bronze com Auto Loader. Silver do SIH: CID, município, dedup, expectations | `[~]` bronze e dedup prontos; faltam município 7 dígitos e expectations (DLT) |
-| 3 · **MVP** | Referências (municípios, população). Gold de taxa por município × mês + dashboard | `[~]` gold com taxa + gráficos no notebook; falta o dashboard |
+| 3 · **MVP** | Referências (municípios, população). Gold de taxa por município × mês + dashboard | `[x]` gold com taxa + dashboard AI/BI (`databricks/dashboards/`) |
 | 4 | CNES e habilitações. Cobertura de CAPS e tabela internação × rede | `[ ]` |
 | 5 | SIM, sazonalidade, mais anos e Workflow agendado para novas competências | `[ ]` |
 
 ### Próximo passo
 
 MVP com taxa concluído (2025: 27.087 internações F de residentes de MG, 126,6 por 100 mil).
-Próximo: dashboard AI/BI sobre as tabelas gold para fechar a semana 3.
+Dashboard AI/BI publicado (semana 3 fechada). Próximo: semana 4, CNES (CAPS e habilitações)
+para cruzar internação × rede.

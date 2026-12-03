@@ -8,6 +8,10 @@ em Minas Gerais.
 
 Roteiro de 5 semanas e status de cada etapa: [docs/roadmap.md](docs/roadmap.md).
 
+**Resultado do MVP:** dashboard AI/BI com as internações de 2025 (detalhes na seção 6).
+
+![Dashboard de internações por transtornos mentais no SUS-MG, 2025](docs/dashboard.png)
+
 **Etapa atual: MVP.** SIH-RD de MG de 2025 inteiro passando por bronze (Auto Loader),
 silver e gold, terminando na taxa de internação F00–F99 por 100 mil habitantes por
 município (com nomes e população do IBGE). DLT com expectations, SIM, CNES e agendamento
@@ -31,6 +35,8 @@ databricks/
     03_silver_sih.sql      → silver.internacoes_saude_mental
     04_referencias_ibge.sql → silver.ref_municipios_mg
     05_gold_sih.sql        → gold.internacoes_f_municipio_mes, gold.taxa_internacao_f_municipio_ano
+  dashboards/          dashboard AI/BI versionado
+    sih_saude_mental.lvdash.json
 data/                  saída local dos downloads (no .gitignore)
 requirements.txt
 ```
@@ -124,6 +130,27 @@ compute Serverless).
 Para incluir um mês novo: baixe, suba para o Volume e rode os três de novo. A bronze
 processa só o arquivo novo; silver e gold são recriadas por inteiro (rápido nesse volume).
 
+## 6. Dashboard
+
+`databricks/dashboards/sih_saude_mental.lvdash.json` é o dashboard AI/BI (print em `docs/dashboard.png`) ("Saúde mental
+SUS-MG 2025"): indicadores (internações, taxa por 100 mil, permanência média, % de óbitos),
+série mensal, grupos de diagnóstico, taxa por região intermediária e ranking dos municípios
+com 100 mil habitantes ou mais. A página **Filtros** recorta por período, região e grupo
+de diagnóstico.
+
+Para (re)criar a partir do arquivo, com a CLI:
+
+```powershell
+databricks lakeview create --display-name "Saúde mental SUS-MG 2025" `
+  --warehouse-id <ID do SQL warehouse> `
+  --dataset-catalog saude_mental --dataset-schema gold `
+  --serialized-dashboard (Get-Content databricks/dashboards/sih_saude_mental.lvdash.json -Raw)
+```
+
+As consultas do arquivo usam nomes de tabela sem catálogo/schema; quem define onde elas
+estão são os parâmetros `--dataset-catalog` e `--dataset-schema`. Ou importe pela interface:
+Dashboards → Create → Import dashboard from file.
+
 ## Decisões e porquês
 
 - **Por que ingestão local e não no Databricks?** O FTP do DATASUS não é acessível
@@ -163,6 +190,8 @@ processa só o arquivo novo; silver e gold são recriadas por inteiro (rápido n
   códigos de MG do SIH casaram com o IBGE.
 - **Referência direto na silver.** A tabela de municípios é pequena, anual e já vem limpa
   da API, então é lida com `read_files` sem passar por bronze/Auto Loader.
+- **Grupos de diagnóstico no dashboard.** As ~80 categorias CID F viram 10 blocos do
+  capítulo V (álcool, outras substâncias, psicoses, humor etc.), legíveis num gráfico.
 - **Municípios pequenos oscilam.** Poucas internações mudam muito a taxa de uma cidade de
   3 mil habitantes. Por isso a gold traz a taxa por região intermediária e o ranking de
   municípios usa só os com 100 mil habitantes ou mais.

@@ -1,0 +1,796 @@
+{
+  "datasets": [
+    {
+      "name": "ds_internacoes",
+      "displayName": "Internações F por mês, município e diagnóstico",
+      "queryLines": [
+        "SELECT\n",
+        "  competencia,\n",
+        "  municipio,\n",
+        "  regiao_intermediaria,\n",
+        "  cid_categoria,\n",
+        "  CASE\n",
+        "  WHEN cid_categoria <= 'F09' THEN 'F00-F09 Orgânicos (ex.: demências)'\n",
+        "  WHEN cid_categoria = 'F10'  THEN 'F10 Álcool'\n",
+        "  WHEN cid_categoria <= 'F19' THEN 'F11-F19 Outras substâncias'\n",
+        "  WHEN cid_categoria <= 'F29' THEN 'F20-F29 Esquizofrenia e psicoses'\n",
+        "  WHEN cid_categoria <= 'F31' THEN 'F30-F31 Mania e bipolar'\n",
+        "  WHEN cid_categoria <= 'F39' THEN 'F32-F39 Depressão e outros do humor'\n",
+        "  WHEN cid_categoria <= 'F48' THEN 'F40-F48 Ansiedade e estresse'\n",
+        "  WHEN cid_categoria BETWEEN 'F60' AND 'F69' THEN 'F60-F69 Personalidade'\n",
+        "  WHEN cid_categoria BETWEEN 'F90' AND 'F98' THEN 'F90-F98 Infância e adolescência'\n",
+        "  ELSE 'Outros (F50-F59, F70-F89, F99)'\n",
+        "END AS grupo_diagnostico,\n",
+        "  internacoes,\n",
+        "  dias_permanencia_total,\n",
+        "  obitos_hospitalares\n",
+        "FROM internacoes_f_municipio_mes\n"
+      ],
+      "columns": [
+        {
+          "displayName": "Total de internacoes",
+          "description": "Total de internações",
+          "expression": "SUM(`internacoes`)"
+        },
+        {
+          "displayName": "Permanencia media",
+          "description": "Dias de permanência por internação",
+          "expression": "SUM(`dias_permanencia_total`) * 1.0 / SUM(`internacoes`)"
+        },
+        {
+          "displayName": "Obitos hospitalares pct",
+          "description": "Óbitos no hospital / internações",
+          "expression": "SUM(`obitos_hospitalares`) * 1.0 / SUM(`internacoes`)"
+        }
+      ]
+    },
+    {
+      "name": "ds_municipios",
+      "displayName": "Taxa anual por município",
+      "queryLines": [
+        "SELECT municipio, regiao_intermediaria, populacao, internacoes, taxa_100mil\n",
+        "FROM taxa_internacao_f_municipio_ano\n",
+        "ORDER BY taxa_100mil DESC\n"
+      ],
+      "columns": [
+        {
+          "displayName": "Taxa por 100 mil",
+          "description": "Internações / população x 100 mil",
+          "expression": "SUM(`internacoes`) * 100000.0 / SUM(`populacao`)"
+        }
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "visao_geral",
+      "displayName": "Visão geral",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "titulo",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Internações por transtornos mentais no SUS · Minas Gerais, 2025\n",
+                "\n",
+                "Internações hospitalares do SIH/SUS com diagnóstico principal no capítulo V da CID-10 (F00–F99), de **residentes de MG**, contadas por mês de processamento (competência). Fontes: DATASUS (SIH-RD) e IBGE (estimativa de população 2025). Use a página **Filtros** para recortar por período, região e grupo de diagnóstico."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-internacoes",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_internacoes",
+                  "fields": [
+                    {
+                      "name": "measure(Total de internacoes)",
+                      "expression": "MEASURE(`Total de internacoes`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Total de internacoes)",
+                  "displayName": "Internações"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Internações",
+                "showDescription": true,
+                "description": "Total no período selecionado"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-taxa",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_municipios",
+                  "fields": [
+                    {
+                      "name": "measure(Taxa por 100 mil)",
+                      "expression": "MEASURE(`Taxa por 100 mil`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Taxa por 100 mil)",
+                  "displayName": "Taxa por 100 mil habitantes",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Taxa por 100 mil habitantes",
+                "showDescription": true,
+                "description": "Anual, todos os diagnósticos F (filtro de região se aplica)"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-permanencia",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_internacoes",
+                  "fields": [
+                    {
+                      "name": "measure(Permanencia media)",
+                      "expression": "MEASURE(`Permanencia media`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Permanencia media)",
+                  "displayName": "Permanência média",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  },
+                  "formatTemplate": "{{ @formatted }} dias"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Permanência média",
+                "showDescription": true,
+                "description": "Dias de internação por AIH"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi-obitos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_internacoes",
+                  "fields": [
+                    {
+                      "name": "measure(Obitos hospitalares pct)",
+                      "expression": "MEASURE(`Obitos hospitalares pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Obitos hospitalares pct)",
+                  "displayName": "Óbitos no hospital",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Óbitos no hospital",
+                "showDescription": true,
+                "description": "% das internações que terminaram em óbito"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "linha-mensal",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_internacoes",
+                  "fields": [
+                    {
+                      "name": "monthly(competencia)",
+                      "expression": "DATE_TRUNC(\"MONTH\", `competencia`)"
+                    },
+                    {
+                      "name": "sum(internacoes)",
+                      "expression": "SUM(`internacoes`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "monthly(competencia)",
+                  "scale": {
+                    "type": "temporal"
+                  },
+                  "displayName": "Mês (competência)"
+                },
+                "y": {
+                  "fieldName": "sum(internacoes)",
+                  "scale": {
+                    "type": "quantitative",
+                    "domainMin": 0
+                  },
+                  "displayName": "Internações"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Internações por mês",
+                "showDescription": true,
+                "description": "Meses recentes podem crescer com AIHs apresentadas depois"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "barras-diagnostico",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_internacoes",
+                  "fields": [
+                    {
+                      "name": "grupo_diagnostico",
+                      "expression": "`grupo_diagnostico`"
+                    },
+                    {
+                      "name": "sum(internacoes)",
+                      "expression": "SUM(`internacoes`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "sum(internacoes)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Internações"
+                },
+                "y": {
+                  "fieldName": "grupo_diagnostico",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "F20-F29 Esquizofrenia e psicoses",
+                        "F32-F39 Depressão e outros do humor",
+                        "F10 Álcool",
+                        "F11-F19 Outras substâncias",
+                        "F00-F09 Orgânicos (ex.: demências)",
+                        "F30-F31 Mania e bipolar",
+                        "F90-F98 Infância e adolescência",
+                        "F40-F48 Ansiedade e estresse",
+                        "F60-F69 Personalidade",
+                        "Outros (F50-F59, F70-F89, F99)"
+                      ]
+                    }
+                  },
+                  "displayName": "Grupo de diagnóstico"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Internações por grupo de diagnóstico (CID-10)"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "barras-regiao",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_municipios",
+                  "fields": [
+                    {
+                      "name": "regiao_intermediaria",
+                      "expression": "`regiao_intermediaria`"
+                    },
+                    {
+                      "name": "measure(Taxa por 100 mil)",
+                      "expression": "MEASURE(`Taxa por 100 mil`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(Taxa por 100 mil)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Taxa por 100 mil",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "regiao_intermediaria",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Montes Claros",
+                        "Teófilo Otoni",
+                        "Barbacena",
+                        "Juíz de Fora",
+                        "Uberaba",
+                        "Governador Valadares",
+                        "Uberlândia",
+                        "Divinópolis",
+                        "Ipatinga",
+                        "Pouso Alegre",
+                        "Varginha",
+                        "Patos de Minas",
+                        "Belo Horizonte"
+                      ]
+                    }
+                  },
+                  "displayName": "Região intermediária (IBGE)"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Taxa anual por região intermediária",
+                "showDescription": true,
+                "description": "Agrupar em regiões reduz a oscilação dos municípios pequenos"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "tabela-municipios",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_municipios",
+                  "fields": [
+                    {
+                      "name": "municipio",
+                      "expression": "`municipio`"
+                    },
+                    {
+                      "name": "regiao_intermediaria",
+                      "expression": "`regiao_intermediaria`"
+                    },
+                    {
+                      "name": "populacao",
+                      "expression": "`populacao`"
+                    },
+                    {
+                      "name": "internacoes",
+                      "expression": "`internacoes`"
+                    },
+                    {
+                      "name": "taxa_100mil",
+                      "expression": "`taxa_100mil`"
+                    }
+                  ],
+                  "filters": [
+                    {
+                      "expression": "`populacao` >= 100000"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "municipio",
+                    "displayName": "Município"
+                  },
+                  {
+                    "fieldName": "regiao_intermediaria",
+                    "displayName": "Região"
+                  },
+                  {
+                    "fieldName": "populacao",
+                    "displayName": "População",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 0
+                      }
+                    }
+                  },
+                  {
+                    "fieldName": "internacoes",
+                    "displayName": "Internações"
+                  },
+                  {
+                    "fieldName": "taxa_100mil",
+                    "displayName": "Taxa por 100 mil",
+                    "format": {
+                      "type": "number",
+                      "decimalPlaces": {
+                        "type": "exact",
+                        "places": 1
+                      }
+                    }
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Municípios com 100 mil habitantes ou mais",
+                "showDescription": true,
+                "description": "Ordenado pela taxa anual (todos os diagnósticos F)"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 11,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "notas",
+            "multilineTextboxSpec": {
+              "lines": [
+                "**Como ler.** Internações = AIHs principais (IDENT = 1), sem as de continuação, como no TabNet. Município = residência do paciente, não onde foi internado. A taxa usa a população estimada do IBGE e não se aplica aos filtros de período e diagnóstico (é anual e soma todos os grupos F). Taxas altas podem refletir tanto mais adoecimento quanto oferta de leitos psiquiátricos ou menor cobertura de CAPS. O cruzamento com o CNES é o próximo passo."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 18,
+            "width": 12,
+            "height": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "filtros",
+      "displayName": "Filtros",
+      "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "filtro-periodo",
+            "queries": [
+              {
+                "name": "f_competencia_ds_internacoes",
+                "query": {
+                  "datasetName": "ds_internacoes",
+                  "fields": [
+                    {
+                      "name": "competencia",
+                      "expression": "`competencia`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-date-range-picker",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "competencia",
+                    "displayName": "Período (competência)",
+                    "queryName": "f_competencia_ds_internacoes"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Período (competência)"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro-regiao",
+            "queries": [
+              {
+                "name": "f_regiao_intermediaria_ds_internacoes",
+                "query": {
+                  "datasetName": "ds_internacoes",
+                  "fields": [
+                    {
+                      "name": "regiao_intermediaria",
+                      "expression": "`regiao_intermediaria`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              },
+              {
+                "name": "f_regiao_intermediaria_ds_municipios",
+                "query": {
+                  "datasetName": "ds_municipios",
+                  "fields": [
+                    {
+                      "name": "regiao_intermediaria",
+                      "expression": "`regiao_intermediaria`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "regiao_intermediaria",
+                    "displayName": "Região intermediária",
+                    "queryName": "f_regiao_intermediaria_ds_internacoes"
+                  },
+                  {
+                    "fieldName": "regiao_intermediaria",
+                    "displayName": "Região intermediária",
+                    "queryName": "f_regiao_intermediaria_ds_municipios"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Região intermediária"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 4,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filtro-diagnostico",
+            "queries": [
+              {
+                "name": "f_grupo_diagnostico_ds_internacoes",
+                "query": {
+                  "datasetName": "ds_internacoes",
+                  "fields": [
+                    {
+                      "name": "grupo_diagnostico",
+                      "expression": "`grupo_diagnostico`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "grupo_diagnostico",
+                    "displayName": "Grupo de diagnóstico",
+                    "queryName": "f_grupo_diagnostico_ds_internacoes"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Grupo de diagnóstico"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 4,
+            "height": 2
+          }
+        }
+      ]
+    }
+  ],
+  "uiSettings": {
+    "theme": {
+      "canvasBackgroundColor": {
+        "light": "#F6F6F3",
+        "dark": "#161C22"
+      },
+      "widgetBackgroundColor": {
+        "light": "#FFFFFF",
+        "dark": "#1E262E"
+      },
+      "widgetBorderColor": {
+        "light": "#FFFFFF",
+        "dark": "#1E262E"
+      },
+      "fontColor": {
+        "light": "#1B2A3A",
+        "dark": "#E6ECF1"
+      },
+      "selectionColor": {
+        "light": "#0072B2",
+        "dark": "#56B4E9"
+      },
+      "visualizationColors": [
+        "#0072B2",
+        "#E69F00",
+        "#009E73",
+        "#CC79A7",
+        "#56B4E9",
+        "#D55E00",
+        "#8C8C8C"
+      ],
+      "widgetHeaderAlignment": "LEFT",
+      "widgetCornerRadius": 8
+    }
+  }
+}
