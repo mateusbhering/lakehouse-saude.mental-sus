@@ -37,7 +37,7 @@ segundo pipeline e é cruzado com as internações (seção 7). SIM e agendament
   0,70 que o Ministério da Saúde considera muito bom), mas **77% dos leitos de psiquiatria
   do estado não atendem pelo SUS**.
 
-Números, tabela por região e ressalvas na [seção 7](#7-rede-de-atenção-psicossocial-cnes).
+Gráficos por região, polos de internação e ressalvas na [seção 7](#7-rede-de-atenção-psicossocial-cnes).
 
 ## Estrutura
 
@@ -282,49 +282,47 @@ Dashboards → Create → Import dashboard from file.
 
 A pergunta: **as regiões com mais internações têm menos CAPS, mais leitos psiquiátricos, ou
 nenhum dos dois?** A rede é o retrato do CNES em dezembro/2025; as internações são as de 2025.
+É a página **Rede de atenção** do dashboard.
 
-| Indicador (MG, 2025) | Valor |
+![Indicadores da rede de atenção psicossocial em MG, 2025](docs/dashboard/06_rede_indicadores.png)
+
+**Indicadores.** A cobertura de CAPS de MG (1,54 por 100 mil) é mais que o dobro do patamar
+que o Ministério da Saúde considera muito bom (0,70). Uma em cada quatro internações (26,9%) é
+feita fora da cidade onde o paciente mora, e uma em cada sete (13,7%, 3.709 em 158 hospitais)
+em hospital sem nenhum leito de saúde mental, em leito clínico de hospital geral. Nesses
+hospitais a permanência é menor (5,0 dias, contra 8,2 nos que têm leito de saúde mental do
+SUS), e álcool (F10) é o diagnóstico mais frequente (792 internações, 19% de todas as de F10),
+compatível com intoxicação e abstinência atendidas em hospital geral.
+
+| Mais números (MG, 2025) | Valor |
 |---|---|
-| CAPS habilitados (cobertura ponderada) | 409 · **1,54 por 100 mil** (muito boa pelo critério do Ministério, > 0,70) |
+| CAPS habilitados | 409 (207 CAPS I, 63 II, 21 III, 69 AD, 49 infantil) |
 | CAPS cadastrados sem habilitação federal | 74 (fora da cobertura) |
-| Leitos psiquiátricos SUS (psiquiatria, hospital geral, hospital-dia) | 845 · 3,9 por 100 mil |
+| Leitos psiquiátricos SUS (psiquiatria, hospital geral, hospital-dia) | 845 |
 | Leitos de psiquiatria existentes / do SUS | 1.855 / 425 (77% fora do SUS) |
-| Internações fora do município de residência | 26,9% |
-| Internações em hospital sem nenhum leito de saúde mental | 13,7% (3.709, em 158 hospitais) |
 
-| Região | Taxa por 100 mil | Cobertura de CAPS | Leitos SUS por 100 mil |
-|---|---|---|---|
-| Montes Claros | 241,9 | 1,93 | 3,1 |
-| Teófilo Otoni | 210,5 | 2,81 | 3,9 |
-| Barbacena | 178,0 | 1,97 | 9,5 |
-| Juiz de Fora | 174,2 | 1,99 | 5,0 |
-| Uberaba | 151,2 | 1,06 | 7,9 |
-| Governador Valadares | 149,4 | 1,56 | 2,8 |
-| Uberlândia | 145,9 | 0,96 | 6,9 |
-| Divinópolis | 139,9 | 1,64 | 1,2 |
-| Ipatinga | 132,6 | 1,39 | 2,5 |
-| Pouso Alegre | 115,9 | 1,13 | 3,0 |
-| Varginha | 98,8 | 1,74 | 8,9 |
-| Patos de Minas | 80,9 | 1,43 | 2,2 |
-| Belo Horizonte | 59,3 | 1,23 | 2,1 |
+![Taxa de internação e cobertura de CAPS por região intermediária](docs/dashboard/07_rede_taxa_cobertura.png)
 
-O que os dados mostram:
+**Taxa × cobertura.** Mais CAPS não aparece junto de menos internação. Entre as 13 regiões, as
+duas andam juntas (correlação de 0,61): Teófilo Otoni tem a maior cobertura (2,81) e a segunda
+maior taxa; Belo Horizonte, a menor taxa com cobertura abaixo da média (1,23). Uma leitura
+possível é que a rede identifica e encaminha casos, em vez de evitá-los. Com 13 pontos, é um
+indício, não uma conclusão.
 
-- **Mais CAPS não aparece junto de menos internação.** Entre as 13 regiões, cobertura de CAPS
-  e taxa de internação andam juntas (correlação de 0,61): Teófilo Otoni tem a maior cobertura
-  e a segunda maior taxa; Belo Horizonte, a menor taxa com cobertura abaixo da média. Leitos
-  quase não se relacionam com a taxa (0,15). Uma leitura possível é que a rede identifica e
-  encaminha casos, em vez de evitá-los; com 13 pontos, é um indício, não uma conclusão.
-- **Uma em cada sete internações acontece em hospital sem leito de saúde mental**, em leito
-  clínico de hospital geral, com permanência média menor (5,0 dias, contra 8,2 nos hospitais
-  com leito de saúde mental do SUS). Álcool (F10) é o diagnóstico mais frequente nesses
-  hospitais (792 internações, 19% de todas as de F10), compatível com intoxicação e
-  abstinência tratadas em hospital geral.
-- **Polos**: Belo Horizonte, São Sebastião do Paraíso (635 das 666 internações são de fora,
-  120 leitos psiquiátricos SUS), Uberaba e Barbacena concentram as internações de moradores de
-  outras cidades. Em Montes Claros, quase todo mundo é internado na própria região (0,8% fora).
-- **Barbacena** tem 9,5 leitos SUS por 100 mil na região, a maior oferta do estado, e a cidade
-  recebe 296 internações de fora; a taxa alta de seus moradores convive com essa oferta.
+![Leitos psiquiátricos SUS por 100 mil, por região intermediária](docs/dashboard/08_rede_leitos.png)
+
+**Leitos.** A oferta varia quase oito vezes entre regiões: Barbacena (9,5), Varginha (8,9) e
+Uberaba (7,9) no topo, Divinópolis (1,2) embaixo. Ela quase não acompanha a taxa (correlação de
+0,15): Montes Claros, a maior taxa, tem só 3,1 leitos por 100 mil. Os leitos estão no município
+do hospital, então uma região com muitos leitos também atende moradores de fora.
+
+![Polos de internação: municípios que mais internam moradores de outras cidades](docs/dashboard/09_rede_polos.png)
+
+**Polos.** Belo Horizonte recebe 970 internações de outras cidades, e 724 das 1.732 internações
+feitas na capital (42%) acontecem em hospitais sem leito de saúde mental. São Sebastião do
+Paraíso é o caso extremo: 635 das 666 internações são de fora, sustentadas por 120 leitos
+psiquiátricos SUS. Barbacena recebe 296. Já em Montes Claros quase todo mundo é internado na
+própria região (0,8% fora): a taxa alta é dos moradores, não de pacientes atraídos de fora.
 
 ## Decisões e porquês
 

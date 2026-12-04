@@ -702,7 +702,7 @@
                 "showTitle": true,
                 "title": "Cobertura de CAPS por 100 mil",
                 "showDescription": true,
-                "description": "Só CAPS habilitados; os cadastrados sem habilitação federal ficam fora"
+                "description": "CAPS habilitados, peso por porte"
               }
             }
           },
@@ -751,7 +751,7 @@
                 "showTitle": true,
                 "title": "Leitos psiquiátricos SUS por 100 mil",
                 "showDescription": true,
-                "description": "Psiquiatria, saúde mental em hospital geral e hospital-dia"
+                "description": "Psiquiatria, hospital geral e dia"
               }
             }
           },
@@ -800,7 +800,7 @@
                 "showTitle": true,
                 "title": "Internados fora do município de residência",
                 "showDescription": true,
-                "description": "% das internações de residentes feitas em outra cidade"
+                "description": "% das internações de residentes"
               }
             }
           },
@@ -835,7 +835,7 @@
               "encodings": {
                 "value": {
                   "fieldName": "measure(Em hospital sem leito de saúde mental)",
-                  "displayName": "Internações em hospital sem leito de saúde mental",
+                  "displayName": "Em hospital sem leito de saúde mental",
                   "format": {
                     "type": "number-percent",
                     "decimalPlaces": {
@@ -847,9 +847,9 @@
               },
               "frame": {
                 "showTitle": true,
-                "title": "Internações em hospital sem leito de saúde mental",
+                "title": "Em hospital sem leito de saúde mental",
                 "showDescription": true,
-                "description": "% feitas em hospital geral sem leito psiquiátrico (em leito clínico)"
+                "description": "% internadas em leito clínico"
               }
             }
           },
@@ -862,7 +862,7 @@
         },
         {
           "widget": {
-            "name": "rede-combo-regiao",
+            "name": "rede-barras-taxa",
             "queries": [
               {
                 "name": "main_query",
@@ -874,10 +874,6 @@
                       "expression": "`regiao_intermediaria`"
                     },
                     {
-                      "name": "measure(Cobertura de CAPS)",
-                      "expression": "MEASURE(`Cobertura de CAPS`)"
-                    },
-                    {
                       "name": "measure(Taxa por 100 mil)",
                       "expression": "MEASURE(`Taxa por 100 mil`)"
                     }
@@ -887,10 +883,24 @@
               }
             ],
             "spec": {
-              "version": 1,
-              "widgetType": "combo",
+              "version": 3,
+              "widgetType": "bar",
               "encodings": {
                 "x": {
+                  "fieldName": "measure(Taxa por 100 mil)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Taxa por 100 mil",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
                   "fieldName": "regiao_intermediaria",
                   "displayName": "Região intermediária (IBGE)",
                   "scale": {
@@ -915,44 +925,107 @@
                     }
                   }
                 },
-                "y": {
-                  "scale": {
-                    "type": "quantitative"
-                  },
-                  "primary": {
-                    "fields": [
-                      {
-                        "fieldName": "measure(Cobertura de CAPS)",
-                        "displayName": "Cobertura de CAPS por 100 mil"
-                      }
-                    ]
-                  },
-                  "secondary": {
-                    "fields": [
-                      {
-                        "fieldName": "measure(Taxa por 100 mil)",
-                        "displayName": "Taxa de internação por 100 mil"
-                      }
-                    ]
-                  }
-                },
                 "label": {
-                  "show": false
+                  "show": true
                 }
               },
               "frame": {
                 "showTitle": true,
-                "title": "Cobertura de CAPS (barras) e taxa de internação (linha) por região",
+                "title": "Taxa de internação por 100 mil, por região",
                 "showDescription": true,
-                "description": "Regiões ordenadas pela taxa. Mais CAPS não aparece junto de menos internação: as duas tendem a andar juntas"
+                "description": "Regiões ordenadas pela taxa (mesma ordem nos três gráficos)"
               }
             }
           },
           "position": {
             "x": 0,
             "y": 5,
-            "width": 12,
-            "height": 6
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "rede-barras-cobertura",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_rede",
+                  "fields": [
+                    {
+                      "name": "regiao_intermediaria",
+                      "expression": "`regiao_intermediaria`"
+                    },
+                    {
+                      "name": "measure(Cobertura de CAPS)",
+                      "expression": "MEASURE(`Cobertura de CAPS`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(Cobertura de CAPS)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Cobertura de CAPS",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "regiao_intermediaria",
+                  "displayName": "Região intermediária (IBGE)",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Montes Claros",
+                        "Teófilo Otoni",
+                        "Barbacena",
+                        "Juíz de Fora",
+                        "Uberaba",
+                        "Governador Valadares",
+                        "Uberlândia",
+                        "Divinópolis",
+                        "Ipatinga",
+                        "Pouso Alegre",
+                        "Varginha",
+                        "Patos de Minas",
+                        "Belo Horizonte"
+                      ]
+                    }
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Cobertura de CAPS por 100 mil, por região",
+                "showDescription": true,
+                "description": "Mais CAPS não aparece junto de menos internação: as duas tendem a andar juntas"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 5,
+            "width": 6,
+            "height": 7
           }
         },
         {
@@ -1028,13 +1101,13 @@
                 "showTitle": true,
                 "title": "Leitos psiquiátricos SUS por 100 mil, por região",
                 "showDescription": true,
-                "description": "No município do hospital; mesma ordem (pela taxa) do gráfico acima"
+                "description": "No município do hospital; mesma ordem dos gráficos acima"
               }
             }
           },
           "position": {
             "x": 0,
-            "y": 11,
+            "y": 12,
             "width": 6,
             "height": 7
           }
@@ -1123,7 +1196,7 @@
           },
           "position": {
             "x": 6,
-            "y": 11,
+            "y": 12,
             "width": 6,
             "height": 7
           }
@@ -1139,7 +1212,7 @@
           },
           "position": {
             "x": 0,
-            "y": 18,
+            "y": 19,
             "width": 12,
             "height": 2
           }
