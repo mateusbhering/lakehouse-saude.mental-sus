@@ -17,7 +17,7 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
 |---|---|---|---|
 | SIH · internações | `RDMGaamm` | mensal | `[x]` 2025 completo (12 meses) na landing |
 | SIM · óbitos | `DOMGaaaa` | anual | `[ ]` semana 5 |
-| CNES · CAPS | `STMG` + `HBMG` | mensal | `[ ]` semana 4 |
+| CNES · CAPS e leitos | `STMG` + `HBMG` + `LTMG` | mensal (retrato da rede) | `[x]` dez/2025 na landing (`ingestion/download_cnes.py`) |
 
 ### Ingestão
 
@@ -30,6 +30,7 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
 
 - `[x]` Auto Loader, 1 tabela por fonte + arquivo de origem, data de ingestão e competência
   → `bronze.sih_rd` (`02_bronze_sih.py`); evolução de schema (`FONTE_ORC` a partir de mar/2025) tratada
+- `[x]` CNES: `bronze.cnes_st`, `cnes_hb`, `cnes_lt` como streaming tables (`STREAM read_files`) no pipeline `cnes`
 - ⚠️ DATASUS republica arquivos: versionar a landing ou usar `allowOverwrites`
 
 ### Silver
@@ -42,6 +43,9 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
   `databricks/pipelines/`, publicado pelo bundle `databricks.yml`). `FAIL UPDATE` sem `N_AIH`;
   `DROP ROW` CID inválido, residência sem código, hospital fora de MG, sem data de internação;
   só mede datas coerentes, dias ≥ 0 e batendo com as datas, idade e sexo
+- `[x]` CNES (pipeline `cnes`, com expectations): `silver.caps` (modalidade pela habilitação, peso na
+  cobertura; 483 CAPS, 409 habilitados) e `silver.leitos_saude_mental` (psiquiatria, hospital geral,
+  hospital-dia, acolhimento noturno); códigos conferidos com o DATASUS/TabNet
 - `[~]` Referências: municípios IBGE e população 2025 → `silver.ref_municipios_mg`
   (`ingestion/download_ibge.py` + `04_referencias_ibge.sql`); CID-10 (descrições) falta
 
@@ -51,8 +55,10 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
   `gold.taxa_internacao_f_municipio_ano`; mensal (contagem + população) em
   `gold.internacoes_f_municipio_mes` (`05_gold_sih.sql`). MG 2025: 126,6 por 100 mil
 - `[ ]` Sazonalidade: índice mês ÷ média anual, STL
-- `[ ]` Cobertura de CAPS por 100 mil hab, com peso por tipo de CAPS
-- `[ ]` Internação × rede: cobertura de CAPS vs taxa; evasão (`MUNIC_RES ≠ MUNIC_MOV`)
+- `[x]` Cobertura de CAPS por 100 mil hab, com peso por tipo de CAPS → `gold.rede_saude_mental_municipio`
+  e `_regiao` (`06_gold_rede.sql`). MG 2025: 1,54 por 100 mil
+- `[x]` Internação × rede: cobertura de CAPS e leitos SUS vs taxa; evasão (`MUNIC_RES ≠ MUNIC_MOV`, 26,9%
+  fora do município); internações em hospital sem leito de saúde mental (13,7%). Página "Rede de atenção" no dashboard
 - ⚠️ Municípios pequenos oscilam muito: mostrar por região de saúde ou suavizar
 
 ## Roteiro em 5 semanas
@@ -62,11 +68,14 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
 | 1 | Databricks + armazenamento + Unity Catalog. PySUS baixa 12 meses do RDMG para a landing | `[x]` 2025 na landing |
 | 2 | Bronze com Auto Loader. Silver do SIH: CID, município, dedup, expectations | `[x]` bronze, dedup, município 7 dígitos e expectations (pipeline Lakeflow) |
 | 3 · **MVP** | Referências (municípios, população). Gold de taxa por município × mês + dashboard | `[x]` gold com taxa + dashboard AI/BI (`databricks/dashboards/`) |
-| 4 | CNES e habilitações. Cobertura de CAPS e tabela internação × rede | `[ ]` |
+| 4 | CNES e habilitações. Cobertura de CAPS e tabela internação × rede | `[x]` pipeline `cnes`, gold da rede e página no dashboard |
 | 5 | SIM, sazonalidade, mais anos e Workflow agendado para novas competências | `[ ]` |
 
 ### Próximo passo
 
 MVP com taxa concluído (2025: 27.087 internações F de residentes de MG, 126,6 por 100 mil).
 Dashboard AI/BI publicado (semana 3 fechada) e silver com expectations num pipeline Lakeflow
-(semana 2 fechada). Próximo: semana 4, CNES (CAPS e habilitações) para cruzar internação × rede.
+(semana 2 fechada). Semana 4 fechada: CNES (CAPS e leitos) cruzado com as internações; cobertura
+de CAPS e taxa andam juntas entre as regiões (correlação 0,61), e 13,7% das internações acontecem
+em hospital sem leito de saúde mental. Próximo: semana 5, SIM, sazonalidade, mais anos e Workflow
+agendado.

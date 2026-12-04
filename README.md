@@ -13,29 +13,57 @@ Roteiro de 5 semanas e status de cada etapa: [docs/roadmap.md](docs/roadmap.md).
 
 ![Indicadores do dashboard de internações por transtornos mentais no SUS-MG, 2025](docs/dashboard/01_indicadores.png)
 
-**Etapa atual: MVP.** SIH-RD de MG de 2025 inteiro passando por bronze (Auto Loader),
+**Etapa atual: semana 4 concluída.** SIH-RD de MG de 2025 inteiro passando por bronze (Auto Loader),
 silver e gold, terminando na taxa de internação F00–F99 por 100 mil habitantes por
 município (com nomes e população do IBGE). A silver roda num pipeline Lakeflow com
-expectations (regras de qualidade). SIM, CNES e agendamento vêm depois.
+expectations (regras de qualidade). O CNES (CAPS e leitos de saúde mental) entra num
+segundo pipeline e é cruzado com as internações (seção 7). SIM e agendamento vêm depois.
+
+## Principais achados (MG, 2025)
+
+- **126,6 internações por transtorno mental a cada 100 mil habitantes** (27.087 internações
+  de residentes). Montes Claros tem a maior taxa entre as regiões (241,9) e Belo Horizonte a
+  menor (59,3), uma diferença de quatro vezes.
+- **Mais CAPS não aparece junto de menos internação.** Entre as 13 regiões, cobertura de CAPS
+  e taxa de internação andam juntas (correlação de 0,61), e os leitos psiquiátricos quase não
+  se relacionam com a taxa (0,15). Uma leitura possível é que a rede identifica e encaminha
+  casos, em vez de evitá-los; com 13 regiões, é um indício e não uma conclusão.
+- **Uma em cada sete internações (13,7%) acontece em hospital sem nenhum leito de saúde
+  mental**, em leito clínico de hospital geral; álcool (F10) é o diagnóstico mais comum nesses
+  casos.
+- **Uma em cada quatro (26,9%) é feita fora da cidade onde o paciente mora.** Belo Horizonte,
+  São Sebastião do Paraíso, Uberaba e Barbacena são os principais polos.
+- **A rede de CAPS de MG é ampla** (409 habilitados, 1,54 por 100 mil, acima do patamar de
+  0,70 que o Ministério da Saúde considera muito bom), mas **77% dos leitos de psiquiatria
+  do estado não atendem pelo SUS**.
+
+Números, tabela por região e ressalvas na [seção 7](#7-rede-de-atenção-psicossocial-cnes).
 
 ## Estrutura
 
 ```
 docs/                  diagrama de arquitetura, prints do dashboard e roteiro
-  arquitetura.png
+  arquitetura.png      diagrama (gerado a partir de arquitetura.html; comando no próprio arquivo)
+  arquitetura.html     fonte editável do diagrama
   dashboard.png        print completo do dashboard
   dashboard/           o mesmo print recortado por gráfico (usado na seção 6)
   roadmap.md
 ingestion/             scripts locais de download (PySUS)
   download_sih.py      SIH-RD (DATASUS) via PySUS
   download_ibge.py     municípios de MG + população (APIs do IBGE)
+  download_cnes.py     CNES: estabelecimentos, habilitações e leitos (PySUS)
 databricks.yml         bundle (DAB): recursos do Databricks versionados
 databricks/
   resources/           definição dos recursos do bundle
     silver_sih.pipeline.yml
+    cnes.pipeline.yml
   pipelines/           código dos pipelines Lakeflow (SQL puro)
     silver_sih/
       internacoes_saude_mental.sql  → silver.internacoes_saude_mental (com expectations)
+    cnes/
+      bronze_cnes_st.sql, bronze_cnes_hb.sql, bronze_cnes_lt.sql → bronze.cnes_* (Auto Loader)
+      caps.sql                      → silver.caps
+      leitos_saude_mental.sql       → silver.leitos_saude_mental
   setup/               SQL de criação de catálogo, schemas, volumes e funções
     01_create_objects.sql
   notebooks/           notebooks no formato fonte do Databricks
@@ -43,6 +71,7 @@ databricks/
     02_bronze_sih.py       Auto Loader → bronze.sih_rd
     04_referencias_ibge.sql → silver.ref_municipios_mg
     05_gold_sih.sql        → gold.internacoes_f_municipio_mes, gold.taxa_internacao_f_municipio_ano
+    06_gold_rede.sql       → gold.rede_saude_mental_municipio, gold.rede_saude_mental_regiao
   dashboards/          dashboard AI/BI versionado
     sih_saude_mental.lvdash.json
 data/                  saída local dos downloads (no .gitignore)
@@ -72,6 +101,13 @@ Referência do IBGE (nomes, regiões e população estimada; padrão 2025):
 
 ```powershell
 python ingestion/download_ibge.py --ano 2025
+```
+
+CNES (rede de saúde mental): estabelecimentos (ST), habilitações (HB) e leitos (LT). O CNES
+é um retrato mensal da rede; para 2025 usamos dezembro:
+
+```powershell
+python ingestion/download_cnes.py --ano 2025 --meses 12
 ```
 
 Saída do SIH: `data/sih/rd/RDMG2401.parquet` (~6,7 MB, 122.143 linhas × 113 colunas).
@@ -115,6 +151,15 @@ databricks fs cp -r data/sih/rd dbfs:/Volumes/saude_mental/landing/datasus/sih/r
 
 (O prefixo `dbfs:` é só como a CLI endereça arquivos remotos; o destino é o Volume do Unity Catalog.)
 
+O CNES vai para uma pasta por grupo, `landing/datasus/cnes/{st,hb,lt}/`:
+
+```powershell
+foreach ($g in "st", "hb", "lt") {
+  databricks fs mkdir dbfs:/Volumes/saude_mental/landing/datasus/cnes/$g
+  databricks fs cp -r data/cnes/$g dbfs:/Volumes/saude_mental/landing/datasus/cnes/$g
+}
+```
+
 ## 4. Explorar
 
 Importe `databricks/notebooks/01_exploracao_sih.py` no workspace (Workspace → Import,
@@ -138,12 +183,18 @@ Serverless).
 | notebook `04_referencias_ibge.sql` | `silver.ref_municipios_mg` | `read_files` do Parquet do IBGE | 853 municípios, 21.393.441 hab. |
 | notebook `05_gold_sih.sql` | `gold.internacoes_f_municipio_mes` | residentes de MG, competência × município × categoria CID, com nome e população | 27.087 internações |
 | | `gold.taxa_internacao_f_municipio_ano` | todos os 853 municípios (0 quando não há internação) com taxa por 100 mil | MG: 126,6 por 100 mil |
+| pipeline `cnes` | `bronze.cnes_st`, `cnes_hb`, `cnes_lt` | Auto Loader lê os Parquet novos do CNES; tudo texto + metadados | 61.363 estabelecimentos, 4.194 habilitações, 5.310 linhas de leitos (dez/2025) |
+| | `silver.caps` | CAPS (habilitados ou cadastrados como tipo 70), modalidade e peso na cobertura, expectations | 483 CAPS, 409 habilitados |
+| | `silver.leitos_saude_mental` | leitos de psiquiatria, saúde mental em hospital geral, hospital-dia e acolhimento noturno | 845 leitos hospitalares SUS |
+| notebook `06_gold_rede.sql` | `gold.rede_saude_mental_municipio` | por município: CAPS, cobertura, leitos, internados fora do município, polos | cobertura MG 1,54 por 100 mil |
+| | `gold.rede_saude_mental_regiao` | o mesmo por região intermediária, com internações fora da região | 13 regiões |
 
 O pipeline da silver é publicado e executado pelo bundle, com a CLI na raiz do repositório:
 
 ```powershell
-databricks bundle deploy --profile DEFAULT   # cria/atualiza o pipeline no workspace
+databricks bundle deploy --profile DEFAULT   # cria/atualiza os pipelines no workspace
 databricks bundle run silver_sih --profile DEFAULT
+databricks bundle run cnes --profile DEFAULT
 ```
 
 No modo `dev` do bundle o pipeline aparece como `[dev <usuário>] silver_sih` em
@@ -158,6 +209,9 @@ pipeline, com quantas linhas passaram e quantas violaram cada regra:
 
 Em 2025 nenhuma linha violou nenhuma regra. Elas existem para os meses e anos que vierem.
 
+Ordem completa: notebook 02 → pipeline `silver_sih` → notebooks 04 e 05 → pipeline `cnes` →
+notebook 06. Os dois pipelines são independentes entre si; o notebook 06 precisa dos dois.
+
 Para incluir um mês novo: baixe, suba para o Volume e rode bronze, pipeline e gold de novo.
 A bronze processa só o arquivo novo; silver e gold são recalculadas por inteiro (rápido
 nesse volume).
@@ -165,7 +219,9 @@ nesse volume).
 ## 6. Dashboard
 
 `databricks/dashboards/sih_saude_mental.lvdash.json` é o dashboard AI/BI ("Saúde mental
-SUS-MG 2025"). A página **Filtros** recorta por período, região e grupo de diagnóstico.
+SUS-MG 2025"), com duas páginas: **Visão geral** (internações, abaixo) e **Rede de atenção**
+(CAPS e leitos × internações, seção 7). A página **Filtros** recorta por período, região e
+grupo de diagnóstico; o filtro de região vale nas duas.
 Abaixo, cada parte com uma leitura rápida (print completo em
 [`docs/dashboard.png`](docs/dashboard.png)).
 
@@ -200,20 +256,75 @@ hospitais psiquiátricos, seguida de Muriaé (323,7) e Montes Claros (293,9).
 município é o de residência do paciente, não o do hospital. A taxa usa a população
 estimada do IBGE e não responde aos filtros de período e diagnóstico. Taxas altas podem
 refletir tanto mais adoecimento quanto mais leitos psiquiátricos ou menos CAPS na região;
-o cruzamento com o CNES (próxima etapa) ajuda a separar uma coisa da outra.
+a seção 7 cruza a taxa com a rede do CNES.
 
-Para (re)criar a partir do arquivo, com a CLI:
+Para (re)criar a partir do arquivo, com a CLI. O JSON tem ~45 mil caracteres, mais do que
+a linha de comando do Windows aceita, então ele vai num arquivo (`--json @arquivo`):
 
 ```powershell
+$json = @{ serialized_dashboard = [IO.File]::ReadAllText("$PWD\databricks\dashboards\sih_saude_mental.lvdash.json") } | ConvertTo-Json -Compress
+[IO.File]::WriteAllText("$env:TEMP\dashboard_payload.json", $json)   # UTF-8 sem BOM
 databricks lakeview create --display-name "Saúde mental SUS-MG 2025" `
   --warehouse-id <ID do SQL warehouse> `
   --dataset-catalog saude_mental --dataset-schema gold `
-  --serialized-dashboard (Get-Content databricks/dashboards/sih_saude_mental.lvdash.json -Raw)
+  --json "@$env:TEMP\dashboard_payload.json"
 ```
+
+Para atualizar um dashboard que já existe, troque `create --display-name ... --warehouse-id ...`
+por `update <ID do dashboard>` (mantendo `--dataset-catalog`, `--dataset-schema` e `--json`) e
+depois rode `databricks lakeview publish <ID do dashboard>`.
 
 As consultas do arquivo usam nomes de tabela sem catálogo/schema; quem define onde elas
 estão são os parâmetros `--dataset-catalog` e `--dataset-schema`. Ou importe pela interface:
 Dashboards → Create → Import dashboard from file.
+
+## 7. Rede de atenção psicossocial (CNES)
+
+A pergunta: **as regiões com mais internações têm menos CAPS, mais leitos psiquiátricos, ou
+nenhum dos dois?** A rede é o retrato do CNES em dezembro/2025; as internações são as de 2025.
+
+| Indicador (MG, 2025) | Valor |
+|---|---|
+| CAPS habilitados (cobertura ponderada) | 409 · **1,54 por 100 mil** (muito boa pelo critério do Ministério, > 0,70) |
+| CAPS cadastrados sem habilitação federal | 74 (fora da cobertura) |
+| Leitos psiquiátricos SUS (psiquiatria, hospital geral, hospital-dia) | 845 · 3,9 por 100 mil |
+| Leitos de psiquiatria existentes / do SUS | 1.855 / 425 (77% fora do SUS) |
+| Internações fora do município de residência | 26,9% |
+| Internações em hospital sem nenhum leito de saúde mental | 13,7% (3.709, em 158 hospitais) |
+
+| Região | Taxa por 100 mil | Cobertura de CAPS | Leitos SUS por 100 mil |
+|---|---|---|---|
+| Montes Claros | 241,9 | 1,93 | 3,1 |
+| Teófilo Otoni | 210,5 | 2,81 | 3,9 |
+| Barbacena | 178,0 | 1,97 | 9,5 |
+| Juiz de Fora | 174,2 | 1,99 | 5,0 |
+| Uberaba | 151,2 | 1,06 | 7,9 |
+| Governador Valadares | 149,4 | 1,56 | 2,8 |
+| Uberlândia | 145,9 | 0,96 | 6,9 |
+| Divinópolis | 139,9 | 1,64 | 1,2 |
+| Ipatinga | 132,6 | 1,39 | 2,5 |
+| Pouso Alegre | 115,9 | 1,13 | 3,0 |
+| Varginha | 98,8 | 1,74 | 8,9 |
+| Patos de Minas | 80,9 | 1,43 | 2,2 |
+| Belo Horizonte | 59,3 | 1,23 | 2,1 |
+
+O que os dados mostram:
+
+- **Mais CAPS não aparece junto de menos internação.** Entre as 13 regiões, cobertura de CAPS
+  e taxa de internação andam juntas (correlação de 0,61): Teófilo Otoni tem a maior cobertura
+  e a segunda maior taxa; Belo Horizonte, a menor taxa com cobertura abaixo da média. Leitos
+  quase não se relacionam com a taxa (0,15). Uma leitura possível é que a rede identifica e
+  encaminha casos, em vez de evitá-los; com 13 pontos, é um indício, não uma conclusão.
+- **Uma em cada sete internações acontece em hospital sem leito de saúde mental**, em leito
+  clínico de hospital geral, com permanência média menor (5,0 dias, contra 8,2 nos hospitais
+  com leito de saúde mental do SUS). Álcool (F10) é o diagnóstico mais frequente nesses
+  hospitais (792 internações, 19% de todas as de F10), compatível com intoxicação e
+  abstinência tratadas em hospital geral.
+- **Polos**: Belo Horizonte, São Sebastião do Paraíso (635 das 666 internações são de fora,
+  120 leitos psiquiátricos SUS), Uberaba e Barbacena concentram as internações de moradores de
+  outras cidades. Em Montes Claros, quase todo mundo é internado na própria região (0,8% fora).
+- **Barbacena** tem 9,5 leitos SUS por 100 mil na região, a maior oferta do estado, e a cidade
+  recebe 296 internações de fora; a taxa alta de seus moradores convive com essa oferta.
 
 ## Decisões e porquês
 
@@ -264,6 +375,27 @@ Dashboards → Create → Import dashboard from file.
 - **Municípios pequenos oscilam.** Poucas internações mudam muito a taxa de uma cidade de
   3 mil habitantes. Por isso a gold traz a taxa por região intermediária e o ranking de
   municípios usa só os com 100 mil habitantes ou mais.
+- **CNES: retrato de dezembro.** O CNES é um cadastro mensal da rede, não um registro de
+  eventos. Para comparar com as internações do ano, usamos a última competência do ano
+  (dez/2025); a gold escolhe sozinha a última competência disponível de cada ano.
+- **O que conta como CAPS.** Entra quem tem habilitação de CAPS vigente (o que o Ministério da
+  Saúde financia e o que vale no indicador de cobertura) ou quem está cadastrado como tipo de
+  unidade 70 (Centro de Atenção Psicossocial). Os dois critérios quase coincidem: 9 CAPS
+  habilitados estão cadastrados com outro tipo, e 74 cadastrados não têm habilitação. As duas
+  diferenças viraram expectations que só medem (`cadastrado_como_caps`, `caps_habilitado`).
+- **Códigos conferidos na fonte, não de memória.** Habilitações: tabela de habilitações do
+  DATASUS (0616 CAPS I, 0617 II, 0618 III, 0619 álcool e drogas, 0620 infantil) e portarias
+  (0635 AD III, 0637 AD IV). Leitos: as quantidades por especialidade do TabNet (CNES, MG,
+  dez/2025) batem com os códigos 6/47 psiquiatria, 2/87 saúde mental em hospital geral, 7/73
+  hospital-dia e 6/84 acolhimento noturno.
+- **Pesos da cobertura.** Seguem a população de referência do Ministério (CAPS I ~50 mil; II,
+  AD e infantil ~100 mil; III ~150 mil). O CAPS AD IV (criado em 2017) não tem peso histórico
+  no indicador; usamos 1,5, como os outros CAPS 24 h (só há um em MG, o efeito é pequeno).
+- **Leitos SUS.** As internações do SIH são do SUS, então a comparação usa os leitos para o
+  SUS (`QT_SUS`). O acolhimento noturno de CAPS fica fora da conta de leitos hospitalares.
+- **Bronze do CNES dentro do pipeline.** Diferente do SIH (notebook com Auto Loader), a bronze
+  do CNES são streaming tables com `STREAM read_files` no próprio pipeline `cnes`: o mesmo
+  Auto Loader, sem checkpoint para administrar à mão.
 - **Município com 6 dígitos.** O SIH (e também SIM e CNES) usa o código IBGE sem o dígito
   verificador (ex.: `310620` = Belo Horizonte, `3106200` no IBGE). A conversão fica na
   silver, pela função `silver.municipio_ibge7`, e as junções passam a usar o código de

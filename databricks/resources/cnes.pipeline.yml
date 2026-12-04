@@ -1,0 +1,13 @@
+resources:
+  pipelines:
+    cnes:
+      name: cnes
+      catalog: ${var.catalog}
+      schema: silver # bronze.cnes_* usam nome completo no SQL
+      serverless: true
+      continuous: false
+      configuration:
+        catalogo: ${var.catalog} # usado no SQL como ${catalogo}
+      libraries:
+        - glob:
+            include: ../pipelines/cnes/**

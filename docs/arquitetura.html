@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<!--
+  Fonte do diagrama docs/arquitetura.png. Para regerar o PNG (Chrome ou Edge, sem instalar nada):
+    & "C:\Program Files\Google\Chrome\Application\chrome.exe" --headless=new --disable-gpu --hide-scrollbars `
+      --force-device-scale-factor=1.6 --window-size=2230,1440 `
+      --screenshot="$PWD\docs\arquitetura.png" "file:///$PWD/docs/arquitetura.html"
+  Convenção: .etapa = feito · .etapa.futuro = a fazer (tracejado) · .cuidado = armadilha · .critico = ponto crítico
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Lakehouse de saúde mental · SUS em Minas Gerais</title>
+<style>
+  :root {
+    --fundo: #1b1b1b; --grade: #232323; --texto: #f2f2f2; --texto-suave: #c9c9c9;
+    --caixa: #d9d9d9; --caixa-texto: #1e1e1e; --cuidado: #f5d31c; --critico: #ef9a3c;
+    --coluna: #3a3a3a; --semana: #6aa8ef;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 2230px; height: 1440px; overflow: hidden;
+    background-color: var(--fundo);
+    background-image: linear-gradient(var(--grade) 1px, transparent 1px),
+                      linear-gradient(90deg, var(--grade) 1px, transparent 1px);
+    background-size: 40px 40px;
+    color: var(--texto); font-family: "Segoe UI", "Inter", Arial, sans-serif;
+    padding: 56px 80px 0;
+  }
+  header { display: flex; justify-content: space-between; align-items: flex-start; }
+  h1 { font-size: 58px; font-weight: 600; letter-spacing: -1px; }
+  .sub { font-size: 21px; line-height: 1.45; color: var(--texto); max-width: 1500px; margin-top: 14px; }
+  .legenda { display: grid; gap: 10px; width: 250px; margin-top: 4px; }
+  .legenda div { border-radius: 8px; padding: 9px 12px; text-align: center; font-size: 17px; color: var(--caixa-texto); }
+
+  .fluxo { display: flex; align-items: stretch; margin-top: 46px; }
+  .coluna { flex: 1; display: flex; flex-direction: column; }
+  .coluna > .titulo { font-size: 17px; color: var(--texto); margin: 0 0 9px 6px; }
+  .coluna > .corpo {
+    flex: 1; border: 1.5px solid var(--coluna); border-radius: 14px; padding: 22px 20px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .seta { width: 46px; display: flex; align-items: center; justify-content: center; padding-top: 26px; }
+  .seta svg { width: 34px; height: 20px; }
+
+  .caixa { border-radius: 10px; padding: 13px 14px; text-align: center; font-size: 17px; line-height: 1.32; color: var(--caixa-texto); }
+  .caixa b { display: block; font-size: 18.5px; margin-bottom: 3px; }
+  .caixa code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 15px; }
+  .etapa { background: var(--caixa); }
+  .etapa.futuro { background: transparent; border: 2px dashed #8d8d8d; color: var(--texto-suave); }
+  .cuidado { background: var(--cuidado); }
+  .critico { background: var(--critico); }
+  .volume {
+    background: var(--caixa); border-radius: 50% / 16px; padding: 24px 14px 16px; position: relative;
+  }
+  .volume::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 30px;
+    border-radius: 50%; background: #b9b9b9;
+  }
+  .volume b, .volume span { position: relative; }
+
+  .faixa {
+    margin: 22px 0 0 0; border: 1.5px solid var(--coluna); border-radius: 14px; padding: 14px 20px;
+    display: flex; gap: 18px; align-items: center; font-size: 17px; color: var(--texto);
+  }
+  .faixa .rotulo { font-size: 17px; color: var(--texto-suave); white-space: nowrap; }
+  .faixa .caixa { flex: 1; text-align: left; }
+
+  h2 { font-size: 34px; font-weight: 600; margin-top: 30px; }
+  .semanas { display: flex; gap: 22px; margin-top: 16px; }
+  .semana { flex: 1; border-radius: 12px; padding: 14px 18px; font-size: 16.5px; line-height: 1.38; color: #10243b; background: var(--semana); }
+  .semana b { display: block; font-size: 17.5px; }
+  .semana .ok { font-weight: 700; color: #0d3b17; }
+  .semana.futuro { background: transparent; border: 2px dashed var(--semana); color: var(--texto); }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Lakehouse de saúde mental · SUS em Minas Gerais</h1>
+      <p class="sub">Medallion no Databricks Free Edition com SIH, CNES e IBGE (SIM na semana 5). O PySUS entrega Parquet
+        e a ingestão roda local; a silver deduplica AIHs, padroniza CID e município e mede a qualidade com
+        expectations. A gold entrega a taxa de internação e o cruzamento internação × rede de atenção.</p>
+    </div>
+    <div class="legenda">
+      <div style="background: var(--caixa)">etapa feita</div>
+      <div style="border: 2px dashed #8d8d8d; color: var(--texto-suave)">a fazer (semana 5)</div>
+      <div style="background: var(--cuidado)">cuidado / armadilha</div>
+      <div style="background: var(--critico)">ponto crítico</div>
+    </div>
+  </header>
+
+  <div class="fluxo">
+    <section class="coluna">
+      <div class="titulo">Fontes (DATASUS, IBGE)</div>
+      <div class="corpo">
+        <div class="caixa etapa"><b>SIH · internações</b><code>RDMGaamm</code>, mensal<br>2025 completo</div>
+        <div class="caixa etapa"><b>CNES · rede</b>estabelecimentos, habilitações e leitos (<code>ST HB LT</code>), retrato de dez/2025</div>
+        <div class="caixa etapa"><b>IBGE</b>municípios, regiões e população estimada 2025</div>
+        <div class="caixa etapa futuro"><b>SIM · óbitos</b><code>DOMGaaaa</code>, anual</div>
+      </div>
+    </section>
+    <div class="seta"><svg viewBox="0 0 34 20"><path d="M2 10 H30 M22 3 L30 10 L22 17" stroke="#eee" stroke-width="2" fill="none"/></svg></div>
+
+    <section class="coluna">
+      <div class="titulo">Ingestão (local)</div>
+      <div class="corpo">
+        <div class="caixa etapa"><b>Scripts Python + PySUS</b><code>download_sih</code> · <code>download_cnes</code> · <code>download_ibge</code><br>o PySUS já entrega Parquet</div>
+        <div class="caixa volume"><b>Volume landing (UC)</b><span><code>landing/datasus</code> e <code>landing/ibge</code>, no lugar do S3</span></div>
+        <div class="caixa cuidado">O FTP do DATASUS não é acessível pela Free Edition: o download roda na máquina local</div>
+      </div>
+    </section>
+    <div class="seta"><svg viewBox="0 0 34 20"><path d="M2 10 H30 M22 3 L30 10 L22 17" stroke="#eee" stroke-width="2" fill="none"/></svg></div>
+
+    <section class="coluna">
+      <div class="titulo">Bronze (Auto Loader)</div>
+      <div class="corpo">
+        <div class="caixa etapa"><b><code>bronze.sih_rd</code></b>notebook 02, tudo texto + arquivo de origem, ingestão e competência; schema evolution</div>
+        <div class="caixa etapa"><b><code>bronze.cnes_st · hb · lt</code></b>streaming tables com <code>STREAM read_files</code> no pipeline <code>cnes</code></div>
+        <div class="caixa cuidado">DATASUS republica arquivos: versione a landing ou use <code>allowOverwrites</code></div>
+      </div>
+    </section>
+    <div class="seta"><svg viewBox="0 0 34 20"><path d="M2 10 H30 M22 3 L30 10 L22 17" stroke="#eee" stroke-width="2" fill="none"/></svg></div>
+
+    <section class="coluna">
+      <div class="titulo">Silver (pipelines Lakeflow)</div>
+      <div class="corpo">
+        <div class="caixa critico"><b>Deduplicação do SIH</b>1 linha por <code>N_AIH</code> (só <code>IDENT = 1</code>; a 5 é continuação) · pipeline <code>silver_sih</code></div>
+        <div class="caixa etapa"><b>Padronização</b>CID em 3–4 caracteres + grupos F<br>município 6 → 7 dígitos (<code>municipio_ibge7</code>)</div>
+        <div class="caixa etapa"><b>CNES</b><code>silver.caps</code> (modalidade, peso) · <code>silver.leitos_saude_mental</code> · pipeline <code>cnes</code></div>
+        <div class="caixa etapa"><b>Expectations</b>descartam CID inválido e município sem código; medem datas, CAPS sem habilitação</div>
+        <div class="caixa etapa"><b>Referências</b><code>ref_municipios_mg</code> (IBGE)</div>
+      </div>
+    </section>
+    <div class="seta"><svg viewBox="0 0 34 20"><path d="M2 10 H30 M22 3 L30 10 L22 17" stroke="#eee" stroke-width="2" fill="none"/></svg></div>
+
+    <section class="coluna">
+      <div class="titulo">Gold</div>
+      <div class="corpo">
+        <div class="caixa etapa"><b>Taxa de internação</b>por 100 mil hab, município de residência × mês (notebook 05)</div>
+        <div class="caixa etapa"><b>Rede × internação</b>cobertura de CAPS, leitos SUS, evasão, hospital sem leito (notebook 06)</div>
+        <div class="caixa etapa futuro"><b>Sazonalidade</b>índice mês ÷ média anual, STL</div>
+        <div class="caixa cuidado">Municípios pequenos oscilam muito: compare por região intermediária</div>
+      </div>
+    </section>
+    <div class="seta"><svg viewBox="0 0 34 20"><path d="M2 10 H30 M22 3 L30 10 L22 17" stroke="#eee" stroke-width="2" fill="none"/></svg></div>
+
+    <section class="coluna">
+      <div class="titulo">Consumo</div>
+      <div class="corpo">
+        <div class="caixa etapa"><b>Dashboard AI/BI</b>Visão geral · Rede de atenção · Filtros</div>
+        <div class="caixa etapa futuro"><b>Workflow agendado</b>bronze → silver → gold a cada nova competência</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="faixa">
+    <span class="rotulo">Orquestração</span>
+    <div class="caixa etapa"><b>Bundle (DAB) · <code>databricks.yml</code></b>versiona e publica os pipelines <code>silver_sih</code> e <code>cnes</code> (serverless), sem host nem usuário no repositório</div>
+    <div class="caixa etapa futuro" style="flex: 0.8"><b>Job no mesmo bundle</b>agenda notebooks e pipelines (semana 5)</div>
+  </div>
+
+  <h2>Roteiro em 5 semanas</h2>
+  <div class="semanas">
+    <div class="semana"><b>Semana 1 · <span class="ok">✓ feito</span></b>Databricks + Volume + Unity Catalog. PySUS baixa os 12 meses de 2025 do RDMG</div>
+    <div class="semana"><b>Semana 2 · <span class="ok">✓ feito</span></b>Bronze com Auto Loader. Silver do SIH: CID, município, dedup e expectations</div>
+    <div class="semana"><b>Semana 3 · MVP · <span class="ok">✓ feito</span></b>Referências do IBGE. Gold de taxa por município × mês + dashboard</div>
+    <div class="semana"><b>Semana 4 · <span class="ok">✓ feito</span></b>CNES: CAPS, habilitações e leitos. Cobertura e internação × rede</div>
+    <div class="semana futuro"><b>Semana 5</b>SIM, sazonalidade, mais anos e Workflow agendado para novas competências</div>
+  </div>
+</body>
+</html>

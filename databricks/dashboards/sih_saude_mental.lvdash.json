@@ -59,6 +59,44 @@
           "expression": "SUM(`internacoes`) * 100000.0 / SUM(`populacao`)"
         }
       ]
+    },
+    {
+      "name": "ds_rede",
+      "displayName": "Rede de saúde mental e internações por município",
+      "queryLines": [
+        "SELECT municipio, regiao_intermediaria, populacao, internacoes, caps_habilitados, caps_sem_habilitacao,\n",
+        "  caps_ponderados, leitos_psiq_sus, internacoes_fora_do_municipio, internacoes_realizadas,\n",
+        "  internacoes_recebidas_de_fora, internacoes_em_hospital_sem_leito_sm\n",
+        "FROM rede_saude_mental_municipio\n",
+        "ORDER BY internacoes_recebidas_de_fora DESC\n"
+      ],
+      "columns": [
+        {
+          "displayName": "Cobertura de CAPS",
+          "description": "CAPS ponderados por porte x 100 mil / população",
+          "expression": "SUM(`caps_ponderados`) * 100000.0 / SUM(`populacao`)"
+        },
+        {
+          "displayName": "Taxa por 100 mil",
+          "description": "Internações / população x 100 mil",
+          "expression": "SUM(`internacoes`) * 100000.0 / SUM(`populacao`)"
+        },
+        {
+          "displayName": "Leitos SUS por 100 mil",
+          "description": "Leitos psiquiátricos SUS (psiquiatria, hospital geral, hospital-dia) x 100 mil / população",
+          "expression": "SUM(`leitos_psiq_sus`) * 100000.0 / SUM(`populacao`)"
+        },
+        {
+          "displayName": "Internados fora do município",
+          "description": "Internações de residentes feitas em outro município / internações de residentes",
+          "expression": "SUM(`internacoes_fora_do_municipio`) * 1.0 / SUM(`internacoes`)"
+        },
+        {
+          "displayName": "Em hospital sem leito de saúde mental",
+          "description": "Internações feitas em hospital sem leito de psiquiatria/saúde mental / internações feitas",
+          "expression": "SUM(`internacoes_em_hospital_sem_leito_sm`) * 1.0 / SUM(`internacoes_realizadas`)"
+        }
+      ]
     }
   ],
   "pages": [
@@ -603,6 +641,512 @@
       ]
     },
     {
+      "name": "rede_atencao",
+      "displayName": "Rede de atenção",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": "GRID_V1",
+      "layout": [
+        {
+          "widget": {
+            "name": "rede-titulo",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Rede de atenção psicossocial × internações · Minas Gerais, 2025\n",
+                "\n",
+                "CAPS e leitos de saúde mental do **CNES** (retrato de dezembro/2025) ao lado das internações F00–F99 do SIH. A cobertura de CAPS pondera cada unidade pelo porte (CAPS I 0,5; II, AD e infantil 1,0; III, AD III e AD IV 1,5); o Ministério da Saúde considera **acima de 0,70 por 100 mil** muito boa. O filtro de região da página **Filtros** vale aqui também."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 12,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "rede-kpi-cobertura",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_rede",
+                  "fields": [
+                    {
+                      "name": "measure(Cobertura de CAPS)",
+                      "expression": "MEASURE(`Cobertura de CAPS`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Cobertura de CAPS)",
+                  "displayName": "Cobertura de CAPS por 100 mil",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 2
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Cobertura de CAPS por 100 mil",
+                "showDescription": true,
+                "description": "Só CAPS habilitados; os cadastrados sem habilitação federal ficam fora"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "rede-kpi-leitos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_rede",
+                  "fields": [
+                    {
+                      "name": "measure(Leitos SUS por 100 mil)",
+                      "expression": "MEASURE(`Leitos SUS por 100 mil`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Leitos SUS por 100 mil)",
+                  "displayName": "Leitos psiquiátricos SUS por 100 mil",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Leitos psiquiátricos SUS por 100 mil",
+                "showDescription": true,
+                "description": "Psiquiatria, saúde mental em hospital geral e hospital-dia"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "rede-kpi-fora",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_rede",
+                  "fields": [
+                    {
+                      "name": "measure(Internados fora do município)",
+                      "expression": "MEASURE(`Internados fora do município`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Internados fora do município)",
+                  "displayName": "Internados fora do município de residência",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Internados fora do município de residência",
+                "showDescription": true,
+                "description": "% das internações de residentes feitas em outra cidade"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "rede-kpi-sem-leito",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_rede",
+                  "fields": [
+                    {
+                      "name": "measure(Em hospital sem leito de saúde mental)",
+                      "expression": "MEASURE(`Em hospital sem leito de saúde mental`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "measure(Em hospital sem leito de saúde mental)",
+                  "displayName": "Internações em hospital sem leito de saúde mental",
+                  "format": {
+                    "type": "number-percent",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Internações em hospital sem leito de saúde mental",
+                "showDescription": true,
+                "description": "% feitas em hospital geral sem leito psiquiátrico (em leito clínico)"
+              }
+            }
+          },
+          "position": {
+            "x": 9,
+            "y": 2,
+            "width": 3,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "rede-combo-regiao",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_rede",
+                  "fields": [
+                    {
+                      "name": "regiao_intermediaria",
+                      "expression": "`regiao_intermediaria`"
+                    },
+                    {
+                      "name": "measure(Cobertura de CAPS)",
+                      "expression": "MEASURE(`Cobertura de CAPS`)"
+                    },
+                    {
+                      "name": "measure(Taxa por 100 mil)",
+                      "expression": "MEASURE(`Taxa por 100 mil`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "combo",
+              "encodings": {
+                "x": {
+                  "fieldName": "regiao_intermediaria",
+                  "displayName": "Região intermediária (IBGE)",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Montes Claros",
+                        "Teófilo Otoni",
+                        "Barbacena",
+                        "Juíz de Fora",
+                        "Uberaba",
+                        "Governador Valadares",
+                        "Uberlândia",
+                        "Divinópolis",
+                        "Ipatinga",
+                        "Pouso Alegre",
+                        "Varginha",
+                        "Patos de Minas",
+                        "Belo Horizonte"
+                      ]
+                    }
+                  }
+                },
+                "y": {
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "primary": {
+                    "fields": [
+                      {
+                        "fieldName": "measure(Cobertura de CAPS)",
+                        "displayName": "Cobertura de CAPS por 100 mil"
+                      }
+                    ]
+                  },
+                  "secondary": {
+                    "fields": [
+                      {
+                        "fieldName": "measure(Taxa por 100 mil)",
+                        "displayName": "Taxa de internação por 100 mil"
+                      }
+                    ]
+                  }
+                },
+                "label": {
+                  "show": false
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Cobertura de CAPS (barras) e taxa de internação (linha) por região",
+                "showDescription": true,
+                "description": "Regiões ordenadas pela taxa. Mais CAPS não aparece junto de menos internação: as duas tendem a andar juntas"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 12,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "rede-barras-leitos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_rede",
+                  "fields": [
+                    {
+                      "name": "regiao_intermediaria",
+                      "expression": "`regiao_intermediaria`"
+                    },
+                    {
+                      "name": "measure(Leitos SUS por 100 mil)",
+                      "expression": "MEASURE(`Leitos SUS por 100 mil`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "measure(Leitos SUS por 100 mil)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Leitos SUS por 100 mil",
+                  "format": {
+                    "type": "number-plain",
+                    "decimalPlaces": {
+                      "type": "max",
+                      "places": 1
+                    }
+                  }
+                },
+                "y": {
+                  "fieldName": "regiao_intermediaria",
+                  "displayName": "Região intermediária (IBGE)",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "custom-order",
+                      "orderedValues": [
+                        "Montes Claros",
+                        "Teófilo Otoni",
+                        "Barbacena",
+                        "Juíz de Fora",
+                        "Uberaba",
+                        "Governador Valadares",
+                        "Uberlândia",
+                        "Divinópolis",
+                        "Ipatinga",
+                        "Pouso Alegre",
+                        "Varginha",
+                        "Patos de Minas",
+                        "Belo Horizonte"
+                      ]
+                    }
+                  }
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Leitos psiquiátricos SUS por 100 mil, por região",
+                "showDescription": true,
+                "description": "No município do hospital; mesma ordem (pela taxa) do gráfico acima"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 11,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "rede-tabela-polos",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_rede",
+                  "fields": [
+                    {
+                      "name": "municipio",
+                      "expression": "`municipio`"
+                    },
+                    {
+                      "name": "regiao_intermediaria",
+                      "expression": "`regiao_intermediaria`"
+                    },
+                    {
+                      "name": "internacoes_realizadas",
+                      "expression": "`internacoes_realizadas`"
+                    },
+                    {
+                      "name": "internacoes_recebidas_de_fora",
+                      "expression": "`internacoes_recebidas_de_fora`"
+                    },
+                    {
+                      "name": "leitos_psiq_sus",
+                      "expression": "`leitos_psiq_sus`"
+                    },
+                    {
+                      "name": "internacoes_em_hospital_sem_leito_sm",
+                      "expression": "`internacoes_em_hospital_sem_leito_sm`"
+                    }
+                  ],
+                  "disaggregated": true,
+                  "filters": [
+                    {
+                      "expression": "`internacoes_recebidas_de_fora` > 0"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "municipio",
+                    "displayName": "Município"
+                  },
+                  {
+                    "fieldName": "regiao_intermediaria",
+                    "displayName": "Região"
+                  },
+                  {
+                    "fieldName": "internacoes_realizadas",
+                    "displayName": "Internações feitas"
+                  },
+                  {
+                    "fieldName": "internacoes_recebidas_de_fora",
+                    "displayName": "De outras cidades"
+                  },
+                  {
+                    "fieldName": "leitos_psiq_sus",
+                    "displayName": "Leitos psiq. SUS"
+                  },
+                  {
+                    "fieldName": "internacoes_em_hospital_sem_leito_sm",
+                    "displayName": "Em hospital sem leito SM"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Polos de internação",
+                "showDescription": true,
+                "description": "Municípios que mais internam moradores de outras cidades"
+              }
+            }
+          },
+          "position": {
+            "x": 6,
+            "y": 11,
+            "width": 6,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "rede-notas",
+            "multilineTextboxSpec": {
+              "lines": [
+                "**Como ler.** CAPS: estabelecimentos com habilitação federal vigente (códigos 0616–0620, 0635, 0637) ou cadastrados como tipo de unidade 70. Leitos: tipos 6/47, 2/87 e 7/73 do CNES; o acolhimento noturno de CAPS fica fora. Internação fora do município compara a residência do paciente com o município do hospital da AIH. Correlação não é causa: regiões com mais CAPS podem identificar e encaminhar mais casos, e cidades com mais leitos atraem pacientes de fora. São 13 regiões, poucas para conclusões firmes."
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 18,
+            "width": 12,
+            "height": 2
+          }
+        }
+      ]
+    },
+    {
       "name": "filtros",
       "displayName": "Filtros",
       "pageType": "PAGE_TYPE_GLOBAL_FILTERS",
@@ -680,6 +1224,19 @@
                   ],
                   "disaggregated": false
                 }
+              },
+              {
+                "name": "f_regiao_intermediaria_ds_rede",
+                "query": {
+                  "datasetName": "ds_rede",
+                  "fields": [
+                    {
+                      "name": "regiao_intermediaria",
+                      "expression": "`regiao_intermediaria`"
+                    }
+                  ],
+                  "disaggregated": false
+                }
               }
             ],
             "spec": {
@@ -696,6 +1253,11 @@
                     "fieldName": "regiao_intermediaria",
                     "displayName": "Região intermediária",
                     "queryName": "f_regiao_intermediaria_ds_municipios"
+                  },
+                  {
+                    "fieldName": "regiao_intermediaria",
+                    "displayName": "Região intermediária",
+                    "queryName": "f_regiao_intermediaria_ds_rede"
                   }
                 ]
               },
