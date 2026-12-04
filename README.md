@@ -8,9 +8,10 @@ em Minas Gerais.
 
 Roteiro de 5 semanas e status de cada etapa: [docs/roadmap.md](docs/roadmap.md).
 
-**Resultado do MVP:** dashboard AI/BI com as internações de 2025 (detalhes na seção 6).
+**Resultado do MVP:** dashboard AI/BI com as internações de 2025 (gráficos e leitura na
+[seção 6](#6-dashboard)).
 
-![Dashboard de internações por transtornos mentais no SUS-MG, 2025](docs/dashboard.png)
+![Indicadores do dashboard de internações por transtornos mentais no SUS-MG, 2025](docs/dashboard/01_indicadores.png)
 
 **Etapa atual: MVP.** SIH-RD de MG de 2025 inteiro passando por bronze (Auto Loader),
 silver e gold, terminando na taxa de internação F00–F99 por 100 mil habitantes por
@@ -20,8 +21,10 @@ vêm depois.
 ## Estrutura
 
 ```
-docs/                  diagrama de arquitetura e roteiro
+docs/                  diagrama de arquitetura, prints do dashboard e roteiro
   arquitetura.png
+  dashboard.png        print completo do dashboard
+  dashboard/           o mesmo print recortado por gráfico (usado na seção 6)
   roadmap.md
 ingestion/             scripts locais de download (PySUS)
   download_sih.py      SIH-RD (DATASUS) via PySUS
@@ -132,11 +135,43 @@ processa só o arquivo novo; silver e gold são recriadas por inteiro (rápido n
 
 ## 6. Dashboard
 
-`databricks/dashboards/sih_saude_mental.lvdash.json` é o dashboard AI/BI (print em `docs/dashboard.png`) ("Saúde mental
-SUS-MG 2025"): indicadores (internações, taxa por 100 mil, permanência média, % de óbitos),
-série mensal, grupos de diagnóstico, taxa por região intermediária e ranking dos municípios
-com 100 mil habitantes ou mais. A página **Filtros** recorta por período, região e grupo
-de diagnóstico.
+`databricks/dashboards/sih_saude_mental.lvdash.json` é o dashboard AI/BI ("Saúde mental
+SUS-MG 2025"). A página **Filtros** recorta por período, região e grupo de diagnóstico.
+Abaixo, cada parte com uma leitura rápida (print completo em
+[`docs/dashboard.png`](docs/dashboard.png)).
+
+**Indicadores.** 27,09 mil internações de residentes de MG em 2025, ou 126,6 por 100 mil
+habitantes. A permanência média é de 7,1 dias e 0,68% das internações terminaram em óbito.
+
+![Internações por mês](docs/dashboard/02_serie_mensal.png)
+
+**Série mensal.** Oscila entre ~2.040 (fevereiro) e ~2.470 (outubro). O eixo começa em
+2.000, então a variação parece maior do que é: o pico fica ~20% acima do vale. Os meses
+mais recentes ainda podem crescer, porque AIHs são apresentadas com atraso.
+
+![Internações por grupo de diagnóstico](docs/dashboard/03_grupos_diagnostico.png)
+
+**Grupos de diagnóstico.** Esquizofrenia e psicoses (F20–F29, 7,2 mil) lideram, seguidas
+de depressão e outros transtornos do humor (F32–F39, 6,0 mil). Somando álcool (F10) e
+outras substâncias (F11–F19), o uso de substâncias chega a 7,2 mil, empatado com as
+psicoses. Ansiedade quase não aparece (685): é tratada no ambulatório e raramente interna.
+
+![Taxa anual por região intermediária](docs/dashboard/04_taxa_regiao.png)
+
+**Taxa por região.** Montes Claros (241,9 por 100 mil) tem quatro vezes a taxa de Belo
+Horizonte (59,3), a mais baixa do estado. Agrupar por região intermediária evita a
+oscilação dos municípios pequenos.
+
+![Municípios com 100 mil habitantes ou mais](docs/dashboard/05_municipios.png)
+
+**Municípios grandes.** Barbacena lidera (340 por 100 mil), cidade com longa história de
+hospitais psiquiátricos, seguida de Muriaé (323,7) e Montes Claros (293,9).
+
+**Como ler.** Internações são AIHs principais (`IDENT = 1`), como no TabNet, e o
+município é o de residência do paciente, não o do hospital. A taxa usa a população
+estimada do IBGE e não responde aos filtros de período e diagnóstico. Taxas altas podem
+refletir tanto mais adoecimento quanto mais leitos psiquiátricos ou menos CAPS na região;
+o cruzamento com o CNES (próxima etapa) ajuda a separar uma coisa da outra.
 
 Para (re)criar a partir do arquivo, com a CLI:
 
