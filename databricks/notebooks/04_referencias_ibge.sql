@@ -37,15 +37,17 @@ FROM read_files('/Volumes/saude_mental/landing/ibge/', format => 'parquet');
 
 -- MAGIC %md
 -- MAGIC ## Conferência
--- MAGIC Esperado: **853** municípios, população de MG em 2025 de **21.393.441**.
+-- MAGIC Esperado: **853** municípios, população de MG em 2025 de **21.393.441**, e a função
+-- MAGIC `silver.municipio_ibge7` acertando o código de 7 dígitos de todos eles.
 
 -- COMMAND ----------
 
 SELECT
   ano_populacao,
-  count(*)                      AS municipios,
-  count(DISTINCT cod_ibge6)     AS codigos6_distintos,
-  sum(populacao)                AS populacao_mg
+  count(*)                                              AS municipios,
+  count(DISTINCT cod_ibge6)                             AS codigos6_distintos,
+  count_if(silver.municipio_ibge7(cod_ibge6) = cod_ibge7) AS ibge7_calculado_ok,
+  sum(populacao)                                        AS populacao_mg
 FROM silver.ref_municipios_mg
 GROUP BY ano_populacao;
 

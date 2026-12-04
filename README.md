@@ -30,7 +30,7 @@ ingestion/             scripts locais de download (PySUS)
   download_sih.py      SIH-RD (DATASUS) via PySUS
   download_ibge.py     municípios de MG + população (APIs do IBGE)
 databricks/
-  setup/               SQL de criação de catálogo, schemas e volume
+  setup/               SQL de criação de catálogo, schemas, volumes e funções
     01_create_objects.sql
   notebooks/           notebooks no formato fonte do Databricks
     01_exploracao_sih.py   exploração do Parquet bruto
@@ -82,6 +82,10 @@ Abra o **SQL Editor** e rode `databricks/setup/01_create_objects.sql`. Ele cria:
 - volume `saude_mental.landing.datasus` (arquivos de entrada do DATASUS)
 - volume `saude_mental.landing.ibge` (referência de municípios)
 - volume `saude_mental.bronze.checkpoints` (controle do Auto Loader)
+- função `saude_mental.silver.municipio_ibge7` (código de município de 6 → 7 dígitos)
+
+O script pode ser rodado de novo sem problema: tudo é `IF NOT EXISTS` ou `CREATE OR REPLACE`.
+Rode-o outra vez quando ele ganhar objetos novos, como a função acima.
 
 > **Free Edition:** se `CREATE CATALOG` falhar por permissão, use o catálogo
 > `workspace` que já existe (troque o nome no SQL e no widget `catalogo` do notebook).
@@ -125,7 +129,7 @@ compute Serverless).
 | Notebook | Tabela | O que faz | Esperado (2025) |
 |---|---|---|---|
 | `02_bronze_sih.py` | `bronze.sih_rd` | Auto Loader lê os Parquet novos; tudo texto + `_arquivo_origem`, `_ingerido_em`, `_competencia` | 1.598.728 linhas, 12 competências |
-| `03_silver_sih.sql` | `silver.internacoes_saude_mental` | só `IDENT = 1` e CID `F*`, 1 linha por `N_AIH`, colunas tipadas | 27.280 internações |
+| `03_silver_sih.sql` | `silver.internacoes_saude_mental` | só `IDENT = 1` e CID `F*`, 1 linha por `N_AIH`, colunas tipadas, município com 6 e 7 dígitos | 27.280 internações |
 | `04_referencias_ibge.sql` | `silver.ref_municipios_mg` | `read_files` do Parquet do IBGE | 853 municípios, 21.393.441 hab. |
 | `05_gold_sih.sql` | `gold.internacoes_f_municipio_mes` | residentes de MG, competência × município × categoria CID, com nome e população | 27.087 internações |
 | | `gold.taxa_internacao_f_municipio_ano` | todos os 853 municípios (0 quando não há internação) com taxa por 100 mil | MG: 126,6 por 100 mil |
@@ -220,9 +224,8 @@ Dashboards → Create → Import dashboard from file.
 - **Gold por residência e competência.** Conta pelo município onde o paciente mora
   (`MUNIC_RES`), não onde foi internado, e pelo mês de processamento da AIH
   (competência), como o TabNet. Só residentes de MG (código começando com `31`).
-- **Taxa por 100 mil com a estimativa do IBGE do mesmo ano** (SIDRA, tabela 6579). O
-  código de 6 dígitos do SIH é o de 7 do IBGE sem o dígito verificador; em 2025 todos os
-  códigos de MG do SIH casaram com o IBGE.
+- **Taxa por 100 mil com a estimativa do IBGE do mesmo ano** (SIDRA, tabela 6579). Em 2025
+  todos os códigos de município de MG do SIH casaram com o IBGE.
 - **Referência direto na silver.** A tabela de municípios é pequena, anual e já vem limpa
   da API, então é lida com `read_files` sem passar por bronze/Auto Loader.
 - **Grupos de diagnóstico no dashboard.** As ~80 categorias CID F viram 10 blocos do
@@ -230,6 +233,11 @@ Dashboards → Create → Import dashboard from file.
 - **Municípios pequenos oscilam.** Poucas internações mudam muito a taxa de uma cidade de
   3 mil habitantes. Por isso a gold traz a taxa por região intermediária e o ranking de
   municípios usa só os com 100 mil habitantes ou mais.
-- **Município com 6 dígitos.** O SIH usa o código IBGE sem o dígito verificador
-  (ex.: `310620` = Belo Horizonte). Bases de população usam 7 dígitos; a conversão
-  entra na silver.
+- **Município com 6 dígitos.** O SIH (e também SIM e CNES) usa o código IBGE sem o dígito
+  verificador (ex.: `310620` = Belo Horizonte, `3106200` no IBGE). A conversão fica na
+  silver, pela função `silver.municipio_ibge7`, e as junções passam a usar o código de
+  7 dígitos. A função calcula o dígito pela regra do IBGE (pesos 1-2-1-2-1-2) e não
+  depende da tabela de referência, então também funciona para residentes de outros
+  estados. Nove municípios do país fogem da regra, dois deles em MG (Cônego Marinho e
+  Ponto Chique), e entram numa lista fixa. Conferido com os 5.571 municípios da API do
+  IBGE.

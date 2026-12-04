@@ -12,6 +12,10 @@
 -- MAGIC    `QUALIFY` abaixo é só uma garantia.
 -- MAGIC 2. **Só CID começando com `F`.**
 -- MAGIC 3. **Tipos:** datas `AAAAMMDD` → `DATE`, números → `INT`, códigos ficam texto.
+-- MAGIC 4. **Município com 7 dígitos.** O SIH usa o código IBGE de 6 dígitos; a função
+-- MAGIC    `silver.municipio_ibge7` (criada em `setup/01_create_objects.sql`) acrescenta o
+-- MAGIC    dígito verificador. Mantemos os dois: o de 6 para conferir com a fonte, o de 7 para
+-- MAGIC    juntar com IBGE, SIM e CNES.
 -- MAGIC
 -- MAGIC A tabela é recriada inteira a cada execução (`CREATE OR REPLACE`): simples e suficiente
 -- MAGIC para ~1,6 milhão de linhas. Na próxima versão, isto vira um pipeline Lakeflow (DLT) com
@@ -34,7 +38,9 @@ SELECT
   DIAG_PRINC                                         AS cid_principal,
   substr(DIAG_PRINC, 1, 3)                           AS cid_categoria,
   MUNIC_RES                                          AS munic_res_ibge6,  -- residência do paciente
+  silver.municipio_ibge7(MUNIC_RES)                  AS munic_res_ibge7,
   MUNIC_MOV                                          AS munic_mov_ibge6,  -- onde foi internado
+  silver.municipio_ibge7(MUNIC_MOV)                  AS munic_mov_ibge7,
   CNES                                               AS cnes_estabelecimento,
   to_date(DT_INTER, 'yyyyMMdd')                      AS dt_internacao,
   to_date(DT_SAIDA, 'yyyyMMdd')                      AS dt_saida,
@@ -57,7 +63,8 @@ QUALIFY row_number() OVER (PARTITION BY N_AIH ORDER BY _competencia) = 1;
 
 -- MAGIC %md
 -- MAGIC ## Conferência
--- MAGIC Esperado para 2025: **27.280** internações, nenhum `n_aih` repetido, nenhuma data nula.
+-- MAGIC Esperado para 2025: **27.280** internações, nenhum `n_aih` repetido, nenhuma data nula
+-- MAGIC e nenhum município sem código de 7 dígitos.
 
 -- COMMAND ----------
 
@@ -66,6 +73,8 @@ SELECT
   count(DISTINCT n_aih)                     AS aihs_distintas,
   count_if(dt_internacao IS NULL)           AS dt_internacao_nula,
   count_if(NOT munic_res_ibge6 LIKE '31%')  AS residentes_fora_de_mg,
+  count_if(munic_res_ibge7 IS NULL)         AS munic_res_sem_ibge7,
+  count_if(munic_mov_ibge7 IS NULL)         AS munic_mov_sem_ibge7,
   min(competencia)                          AS primeira_competencia,
   max(competencia)                          AS ultima_competencia
 FROM silver.internacoes_saude_mental;

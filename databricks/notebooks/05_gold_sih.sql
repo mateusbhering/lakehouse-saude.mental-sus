@@ -32,8 +32,7 @@ COMMENT 'Internações F00-F99 de residentes de MG por mês (competência), muni
 AS
 SELECT
   i.competencia,
-  i.munic_res_ibge6,
-  m.cod_ibge7,
+  i.munic_res_ibge7              AS cod_ibge7,
   m.municipio,
   m.regiao_intermediaria,
   m.populacao,
@@ -43,7 +42,7 @@ SELECT
   count_if(i.obito_hospitalar)   AS obitos_hospitalares
 FROM silver.internacoes_saude_mental AS i
 LEFT JOIN silver.ref_municipios_mg AS m
-  ON  m.cod_ibge6     = i.munic_res_ibge6
+  ON  m.cod_ibge7     = i.munic_res_ibge7
   AND m.ano_populacao = year(i.competencia)
 WHERE i.munic_res_ibge6 LIKE '31%'
 GROUP BY ALL;
@@ -60,7 +59,7 @@ CREATE OR REPLACE TABLE gold.taxa_internacao_f_municipio_ano
 COMMENT 'Taxa anual de internação F00-F99 por 100 mil habitantes, por município de residência (MG)'
 AS
 WITH internacoes_ano AS (
-  SELECT year(competencia) AS ano, munic_res_ibge6, sum(internacoes) AS internacoes
+  SELECT year(competencia) AS ano, cod_ibge7, sum(internacoes) AS internacoes
   FROM gold.internacoes_f_municipio_mes
   GROUP BY ALL
 )
@@ -76,8 +75,8 @@ SELECT
   round(coalesce(i.internacoes, 0) / m.populacao * 1e5, 1) AS taxa_100mil
 FROM silver.ref_municipios_mg AS m
 LEFT JOIN internacoes_ano AS i
-  ON  i.munic_res_ibge6 = m.cod_ibge6
-  AND i.ano             = m.ano_populacao;
+  ON  i.cod_ibge7 = m.cod_ibge7
+  AND i.ano       = m.ano_populacao;
 
 -- COMMAND ----------
 

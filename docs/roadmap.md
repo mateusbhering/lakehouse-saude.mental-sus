@@ -34,7 +34,8 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
 
 ### Silver
 
-- `[~]` Padronização: CID em 3–4 caracteres + grupos F (`cid_categoria`) feito; município 6 → 7 dígitos falta
+- `[x]` Padronização: CID em 3–4 caracteres + grupos F (`cid_categoria`); município 6 → 7 dígitos
+  pela função `silver.municipio_ibge7` (`munic_res_ibge7`, `munic_mov_ibge7`), usada nas junções da gold
 - `[x]` 🔶 Deduplicação do SIH: 1 linha por `N_AIH` via `IDENT = 1` (critério do TabNet)
   → `silver.internacoes_saude_mental` (`03_silver_sih.sql`, SQL simples por enquanto)
 - `[ ]` Expectations (Lakeflow): `expect_or_drop` CID válido e município de MG;
@@ -57,7 +58,7 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
 | Semana | Escopo | Status |
 |---|---|---|
 | 1 | Databricks + armazenamento + Unity Catalog. PySUS baixa 12 meses do RDMG para a landing | `[x]` 2025 na landing |
-| 2 | Bronze com Auto Loader. Silver do SIH: CID, município, dedup, expectations | `[~]` bronze e dedup prontos; faltam município 7 dígitos e expectations (DLT) |
+| 2 | Bronze com Auto Loader. Silver do SIH: CID, município, dedup, expectations | `[~]` bronze, dedup e município 7 dígitos prontos; faltam expectations (DLT) |
 | 3 · **MVP** | Referências (municípios, população). Gold de taxa por município × mês + dashboard | `[x]` gold com taxa + dashboard AI/BI (`databricks/dashboards/`) |
 | 4 | CNES e habilitações. Cobertura de CAPS e tabela internação × rede | `[ ]` |
 | 5 | SIM, sazonalidade, mais anos e Workflow agendado para novas competências | `[ ]` |
