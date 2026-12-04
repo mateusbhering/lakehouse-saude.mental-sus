@@ -13,11 +13,12 @@ Roteiro de 5 semanas e status de cada etapa: [docs/roadmap.md](docs/roadmap.md).
 
 ![Indicadores do dashboard de internações por transtornos mentais no SUS-MG, 2025](docs/dashboard/01_indicadores.png)
 
-**Etapa atual: semana 4 concluída.** SIH-RD de MG de 2025 inteiro passando por bronze (Auto Loader),
+**Status: v1.0 concluída (semanas 1 a 4).** SIH-RD de MG de 2025 inteiro passando por bronze (Auto Loader),
 silver e gold, terminando na taxa de internação F00–F99 por 100 mil habitantes por
 município (com nomes e população do IBGE). A silver roda num pipeline Lakeflow com
 expectations (regras de qualidade). O CNES (CAPS e leitos de saúde mental) entra num
-segundo pipeline e é cruzado com as internações (seção 7). SIM e agendamento vêm depois.
+segundo pipeline e é cruzado com as internações (seção 7). SIM, agendamento e ML ficaram como
+[possibilidades futuras](#possibilidades-futuras).
 
 ## Principais achados (MG, 2025)
 
@@ -324,6 +325,25 @@ Paraíso é o caso extremo: 635 das 666 internações são de fora, sustentadas 
 psiquiátricos SUS. Barbacena recebe 296. Já em Montes Claros quase todo mundo é internado na
 própria região (0,8% fora): a taxa alta é dos moradores, não de pacientes atraídos de fora.
 
+## Possibilidades futuras
+
+O projeto fecha na v1.0 (semanas 1 a 4). O que ficou de fora, em ordem de prioridade:
+
+- **SIM e mais anos.** Óbitos por transtornos mentais e lesões autoprovocadas; SIH de 2018 a
+  2025, que habilita séries históricas e previsão.
+- **Workflow agendado.** Um Job no mesmo bundle rodando bronze → silver → gold a cada nova
+  competência do DATASUS.
+- **Agrupamento de municípios pelo perfil da rede** (k-means com MLflow): cobertura de CAPS,
+  leitos, taxa, evasão e internação em hospital sem leito.
+- **Genie** sobre as tabelas gold, para perguntas em linguagem natural ligadas ao dashboard.
+- **Sazonalidade e previsão.** STL, detecção de meses fora do padrão e `ai_forecast` (pede
+  mais anos de dados).
+- **Taxas suavizadas** (Bayes empírico) para municípios pequenos.
+- **Modelo de permanência** (dias de internação) por CID, idade e tipo de hospital. Reinternação
+  não é possível: o SIH público não identifica o paciente.
+
+Tudo aqui é dado agregado por município ou região: modelos mostram associação, não causa.
+
 ## Decisões e porquês
 
 - **Por que ingestão local e não no Databricks?** O FTP do DATASUS não é acessível
@@ -360,7 +380,7 @@ própria região (0,8% fora): a taxa alta é dos moradores, não de pacientes at
   continua no notebook com Auto Loader e a gold em notebook, por enquanto.
 - **Pipeline num bundle (DAB).** O `databricks.yml` versiona a definição do pipeline junto
   com o código e não guarda host nem caminho de usuário: o workspace vem do perfil da CLI.
-  O Job agendado da semana 5 entra no mesmo bundle.
+  Um Job agendado entraria no mesmo bundle.
 - **Gold por residência e competência.** Conta pelo município onde o paciente mora
   (`MUNIC_RES`), não onde foi internado, e pelo mês de processamento da AIH
   (competência), como o TabNet. Só residentes de MG (código começando com `31`).

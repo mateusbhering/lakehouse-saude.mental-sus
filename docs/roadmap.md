@@ -16,7 +16,7 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
 | Fonte | Arquivo | Periodicidade | Status |
 |---|---|---|---|
 | SIH · internações | `RDMGaamm` | mensal | `[x]` 2025 completo (12 meses) na landing |
-| SIM · óbitos | `DOMGaaaa` | anual | `[ ]` semana 5 |
+| SIM · óbitos | `DOMGaaaa` | anual | `[ ]` futuro (fora da v1.0) |
 | CNES · CAPS e leitos | `STMG` + `HBMG` + `LTMG` | mensal (retrato da rede) | `[x]` dez/2025 na landing (`ingestion/download_cnes.py`) |
 
 ### Ingestão
@@ -69,13 +69,14 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
 | 2 | Bronze com Auto Loader. Silver do SIH: CID, município, dedup, expectations | `[x]` bronze, dedup, município 7 dígitos e expectations (pipeline Lakeflow) |
 | 3 · **MVP** | Referências (municípios, população). Gold de taxa por município × mês + dashboard | `[x]` gold com taxa + dashboard AI/BI (`databricks/dashboards/`) |
 | 4 | CNES e habilitações. Cobertura de CAPS e tabela internação × rede | `[x]` pipeline `cnes`, gold da rede e página no dashboard |
-| 5 | SIM, sazonalidade, mais anos e Workflow agendado para novas competências | `[ ]` |
+| 5 | SIM, sazonalidade, mais anos e Workflow agendado para novas competências | `[ ]` fora da v1.0, ver abaixo |
 
-### Próximo passo
+### Status
 
 MVP com taxa concluído (2025: 27.087 internações F de residentes de MG, 126,6 por 100 mil).
 Dashboard AI/BI publicado (semana 3 fechada) e silver com expectations num pipeline Lakeflow
 (semana 2 fechada). Semana 4 fechada: CNES (CAPS e leitos) cruzado com as internações; cobertura
 de CAPS e taxa andam juntas entre as regiões (correlação 0,61), e 13,7% das internações acontecem
-em hospital sem leito de saúde mental. Próximo: semana 5, SIM, sazonalidade, mais anos e Workflow
-agendado.
+em hospital sem leito de saúde mental. **Projeto encerrado na v1.0** (semanas 1 a 4). A semana 5 e as ideias de IA/ML
+(agrupamento de municípios, Genie, previsão, taxas suavizadas) estão em
+[Possibilidades futuras](../README.md#possibilidades-futuras).

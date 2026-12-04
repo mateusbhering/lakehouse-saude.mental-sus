@@ -77,13 +77,13 @@
   <header>
     <div>
       <h1>Lakehouse de saúde mental · SUS em Minas Gerais</h1>
-      <p class="sub">Medallion no Databricks Free Edition com SIH, CNES e IBGE (SIM na semana 5). O PySUS entrega Parquet
+      <p class="sub">Medallion no Databricks Free Edition com SIH, CNES e IBGE (SIM fica para o futuro). O PySUS entrega Parquet
         e a ingestão roda local; a silver deduplica AIHs, padroniza CID e município e mede a qualidade com
         expectations. A gold entrega a taxa de internação e o cruzamento internação × rede de atenção.</p>
     </div>
     <div class="legenda">
       <div style="background: var(--caixa)">etapa feita</div>
-      <div style="border: 2px dashed #8d8d8d; color: var(--texto-suave)">a fazer (semana 5)</div>
+      <div style="border: 2px dashed #8d8d8d; color: var(--texto-suave)">possibilidade futura</div>
       <div style="background: var(--cuidado)">cuidado / armadilha</div>
       <div style="background: var(--critico)">ponto crítico</div>
     </div>
@@ -156,16 +156,16 @@
   <div class="faixa">
     <span class="rotulo">Orquestração</span>
     <div class="caixa etapa"><b>Bundle (DAB) · <code>databricks.yml</code></b>versiona e publica os pipelines <code>silver_sih</code> e <code>cnes</code> (serverless), sem host nem usuário no repositório</div>
-    <div class="caixa etapa futuro" style="flex: 0.8"><b>Job no mesmo bundle</b>agenda notebooks e pipelines (semana 5)</div>
+    <div class="caixa etapa futuro" style="flex: 0.8"><b>Job no mesmo bundle</b>agenda notebooks e pipelines (futuro)</div>
   </div>
 
-  <h2>Roteiro em 5 semanas</h2>
+  <h2>Roteiro · v1.0 = semanas 1 a 4</h2>
   <div class="semanas">
     <div class="semana"><b>Semana 1 · <span class="ok">✓ feito</span></b>Databricks + Volume + Unity Catalog. PySUS baixa os 12 meses de 2025 do RDMG</div>
     <div class="semana"><b>Semana 2 · <span class="ok">✓ feito</span></b>Bronze com Auto Loader. Silver do SIH: CID, município, dedup e expectations</div>
     <div class="semana"><b>Semana 3 · MVP · <span class="ok">✓ feito</span></b>Referências do IBGE. Gold de taxa por município × mês + dashboard</div>
     <div class="semana"><b>Semana 4 · <span class="ok">✓ feito</span></b>CNES: CAPS, habilitações e leitos. Cobertura e internação × rede</div>
-    <div class="semana futuro"><b>Semana 5</b>SIM, sazonalidade, mais anos e Workflow agendado para novas competências</div>
+    <div class="semana futuro"><b>Futuro · fora da v1.0</b>SIM, sazonalidade, mais anos e Workflow agendado para novas competências</div>
   </div>
 </body>
 </html>
