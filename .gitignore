@@ -5,3 +5,6 @@ data/
 .venv/
 __pycache__/
 *.pyc
+
+# Estado local do bundle (tem usuário e host do workspace)
+.databricks/

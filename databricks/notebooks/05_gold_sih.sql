@@ -19,7 +19,7 @@
 -- MAGIC - **Só residentes de MG** (código IBGE começa com `31`).
 -- MAGIC - **Mês = competência** (mês em que a AIH foi processada), como no TabNet.
 -- MAGIC - **Taxa = internações ÷ população × 100 mil**, com a estimativa do IBGE do mesmo ano.
--- MAGIC - Pré-requisitos: notebooks 03 (silver) e 04 (referência IBGE).
+-- MAGIC - Pré-requisitos: pipeline `silver_sih` (silver) e notebook 04 (referência IBGE).
 
 -- COMMAND ----------
 

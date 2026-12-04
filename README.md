@@ -15,8 +15,8 @@ Roteiro de 5 semanas e status de cada etapa: [docs/roadmap.md](docs/roadmap.md).
 
 **Etapa atual: MVP.** SIH-RD de MG de 2025 inteiro passando por bronze (Auto Loader),
 silver e gold, terminando na taxa de internação F00–F99 por 100 mil habitantes por
-município (com nomes e população do IBGE). DLT com expectations, SIM, CNES e agendamento
-vêm depois.
+município (com nomes e população do IBGE). A silver roda num pipeline Lakeflow com
+expectations (regras de qualidade). SIM, CNES e agendamento vêm depois.
 
 ## Estrutura
 
@@ -29,13 +29,18 @@ docs/                  diagrama de arquitetura, prints do dashboard e roteiro
 ingestion/             scripts locais de download (PySUS)
   download_sih.py      SIH-RD (DATASUS) via PySUS
   download_ibge.py     municípios de MG + população (APIs do IBGE)
+databricks.yml         bundle (DAB): recursos do Databricks versionados
 databricks/
+  resources/           definição dos recursos do bundle
+    silver_sih.pipeline.yml
+  pipelines/           código dos pipelines Lakeflow (SQL puro)
+    silver_sih/
+      internacoes_saude_mental.sql  → silver.internacoes_saude_mental (com expectations)
   setup/               SQL de criação de catálogo, schemas, volumes e funções
     01_create_objects.sql
   notebooks/           notebooks no formato fonte do Databricks
     01_exploracao_sih.py   exploração do Parquet bruto
     02_bronze_sih.py       Auto Loader → bronze.sih_rd
-    03_silver_sih.sql      → silver.internacoes_saude_mental
     04_referencias_ibge.sql → silver.ref_municipios_mg
     05_gold_sih.sql        → gold.internacoes_f_municipio_mes, gold.taxa_internacao_f_municipio_ano
   dashboards/          dashboard AI/BI versionado
@@ -123,19 +128,39 @@ F20 esquizofrenia).
 ## 5. MVP: bronze → silver → gold
 
 Com os 12 meses de 2025 em `landing/datasus/sih/rd/` e o `municipios_mg_2025.parquet` em
-`landing/ibge/`, importe os notebooks 02 a 05 e rode **nessa ordem** (Run all em cada um,
-compute Serverless).
+`landing/ibge/`, rode as etapas abaixo **nessa ordem** (notebooks: Run all, compute
+Serverless).
 
-| Notebook | Tabela | O que faz | Esperado (2025) |
+| Etapa | Tabela | O que faz | Esperado (2025) |
 |---|---|---|---|
-| `02_bronze_sih.py` | `bronze.sih_rd` | Auto Loader lê os Parquet novos; tudo texto + `_arquivo_origem`, `_ingerido_em`, `_competencia` | 1.598.728 linhas, 12 competências |
-| `03_silver_sih.sql` | `silver.internacoes_saude_mental` | só `IDENT = 1` e CID `F*`, 1 linha por `N_AIH`, colunas tipadas, município com 6 e 7 dígitos | 27.280 internações |
-| `04_referencias_ibge.sql` | `silver.ref_municipios_mg` | `read_files` do Parquet do IBGE | 853 municípios, 21.393.441 hab. |
-| `05_gold_sih.sql` | `gold.internacoes_f_municipio_mes` | residentes de MG, competência × município × categoria CID, com nome e população | 27.087 internações |
+| notebook `02_bronze_sih.py` | `bronze.sih_rd` | Auto Loader lê os Parquet novos; tudo texto + `_arquivo_origem`, `_ingerido_em`, `_competencia` | 1.598.728 linhas, 12 competências |
+| pipeline `silver_sih` | `silver.internacoes_saude_mental` | só `IDENT = 1` e CID `F*`, 1 linha por `N_AIH`, colunas tipadas, município com 6 e 7 dígitos, expectations | 27.280 internações |
+| notebook `04_referencias_ibge.sql` | `silver.ref_municipios_mg` | `read_files` do Parquet do IBGE | 853 municípios, 21.393.441 hab. |
+| notebook `05_gold_sih.sql` | `gold.internacoes_f_municipio_mes` | residentes de MG, competência × município × categoria CID, com nome e população | 27.087 internações |
 | | `gold.taxa_internacao_f_municipio_ano` | todos os 853 municípios (0 quando não há internação) com taxa por 100 mil | MG: 126,6 por 100 mil |
 
-Para incluir um mês novo: baixe, suba para o Volume e rode os três de novo. A bronze
-processa só o arquivo novo; silver e gold são recriadas por inteiro (rápido nesse volume).
+O pipeline da silver é publicado e executado pelo bundle, com a CLI na raiz do repositório:
+
+```powershell
+databricks bundle deploy --profile DEFAULT   # cria/atualiza o pipeline no workspace
+databricks bundle run silver_sih --profile DEFAULT
+```
+
+No modo `dev` do bundle o pipeline aparece como `[dev <usuário>] silver_sih` em
+**Jobs & Pipelines**. O resultado das expectations fica na aba **Data quality** do
+pipeline, com quantas linhas passaram e quantas violaram cada regra:
+
+| Regra | Se a linha não passa |
+|---|---|
+| `aih_informada` (`N_AIH` preenchido) | a execução falha e nada é gravado |
+| `cid_valido` (formato `F00`–`F99`, com 4º caractere opcional), `residencia_valida` (código de 7 dígitos), `hospital_em_mg`, `data_internacao` | a linha é descartada |
+| `saida_apos_entrada`, `dias_nao_negativos`, `dias_batem_com_datas`, `idade_plausivel`, `sexo_informado` | a linha fica e a violação é contada |
+
+Em 2025 nenhuma linha violou nenhuma regra. Elas existem para os meses e anos que vierem.
+
+Para incluir um mês novo: baixe, suba para o Volume e rode bronze, pipeline e gold de novo.
+A bronze processa só o arquivo novo; silver e gold são recalculadas por inteiro (rápido
+nesse volume).
 
 ## 6. Dashboard
 
@@ -218,9 +243,15 @@ Dashboards → Create → Import dashboard from file.
   `mergeSchema` absorvem isso: jan e fev ficam com a coluna nula.
 - **Auto Loader com `trigger(availableNow=True)`.** Processa o que há de novo e para.
   É o modo que o compute serverless da Free Edition aceita, e o certo para dados mensais.
-- **Silver/gold em SQL simples, sem DLT (por enquanto).** No MVP cada camada é um
-  notebook com `CREATE OR REPLACE TABLE`, fácil de ler e depurar. Quando a lógica
-  estiver estável, a silver vira um pipeline Lakeflow (DLT) com expectations.
+- **Silver num pipeline Lakeflow (o antigo DLT).** No MVP cada camada era um notebook
+  com `CREATE OR REPLACE TABLE`. Com a lógica estável, a silver virou uma materialized
+  view num pipeline declarativo, que ganha as expectations: regras de qualidade medidas
+  a cada execução, sem escrever consultas de conferência. É materialized view (e não
+  streaming table) porque a deduplicação por `N_AIH` olha a tabela inteira. A bronze
+  continua no notebook com Auto Loader e a gold em notebook, por enquanto.
+- **Pipeline num bundle (DAB).** O `databricks.yml` versiona a definição do pipeline junto
+  com o código e não guarda host nem caminho de usuário: o workspace vem do perfil da CLI.
+  O Job agendado da semana 5 entra no mesmo bundle.
 - **Gold por residência e competência.** Conta pelo município onde o paciente mora
   (`MUNIC_RES`), não onde foi internado, e pelo mês de processamento da AIH
   (competência), como o TabNet. Só residentes de MG (código começando com `31`).

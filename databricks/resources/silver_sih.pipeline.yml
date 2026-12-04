@@ -1,0 +1,13 @@
+resources:
+  pipelines:
+    silver_sih:
+      name: silver_sih
+      catalog: ${var.catalog}
+      schema: silver
+      serverless: true
+      continuous: false # roda sob demanda (ou por Job), não fica ligado
+      configuration:
+        catalogo: ${var.catalog} # usado no SQL como ${catalogo}
+      libraries:
+        - glob:
+            include: ../pipelines/silver_sih/**

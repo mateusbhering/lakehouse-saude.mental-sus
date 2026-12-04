@@ -37,9 +37,11 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
 - `[x]` Padronização: CID em 3–4 caracteres + grupos F (`cid_categoria`); município 6 → 7 dígitos
   pela função `silver.municipio_ibge7` (`munic_res_ibge7`, `munic_mov_ibge7`), usada nas junções da gold
 - `[x]` 🔶 Deduplicação do SIH: 1 linha por `N_AIH` via `IDENT = 1` (critério do TabNet)
-  → `silver.internacoes_saude_mental` (`03_silver_sih.sql`, SQL simples por enquanto)
-- `[ ]` Expectations (Lakeflow): `expect_or_drop` CID válido e município de MG;
-  `expect` datas coerentes e dias ≥ 0
+  → `silver.internacoes_saude_mental` (pipeline `silver_sih`)
+- `[x]` Expectations (Lakeflow): silver virou o pipeline `silver_sih` (materialized view,
+  `databricks/pipelines/`, publicado pelo bundle `databricks.yml`). `FAIL UPDATE` sem `N_AIH`;
+  `DROP ROW` CID inválido, residência sem código, hospital fora de MG, sem data de internação;
+  só mede datas coerentes, dias ≥ 0 e batendo com as datas, idade e sexo
 - `[~]` Referências: municípios IBGE e população 2025 → `silver.ref_municipios_mg`
   (`ingestion/download_ibge.py` + `04_referencias_ibge.sql`); CID-10 (descrições) falta
 
@@ -58,7 +60,7 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
 | Semana | Escopo | Status |
 |---|---|---|
 | 1 | Databricks + armazenamento + Unity Catalog. PySUS baixa 12 meses do RDMG para a landing | `[x]` 2025 na landing |
-| 2 | Bronze com Auto Loader. Silver do SIH: CID, município, dedup, expectations | `[~]` bronze, dedup e município 7 dígitos prontos; faltam expectations (DLT) |
+| 2 | Bronze com Auto Loader. Silver do SIH: CID, município, dedup, expectations | `[x]` bronze, dedup, município 7 dígitos e expectations (pipeline Lakeflow) |
 | 3 · **MVP** | Referências (municípios, população). Gold de taxa por município × mês + dashboard | `[x]` gold com taxa + dashboard AI/BI (`databricks/dashboards/`) |
 | 4 | CNES e habilitações. Cobertura de CAPS e tabela internação × rede | `[ ]` |
 | 5 | SIM, sazonalidade, mais anos e Workflow agendado para novas competências | `[ ]` |
@@ -66,5 +68,5 @@ Legenda: `[x]` feito · `[~]` parcial · `[ ]` a fazer.
 ### Próximo passo
 
 MVP com taxa concluído (2025: 27.087 internações F de residentes de MG, 126,6 por 100 mil).
-Dashboard AI/BI publicado (semana 3 fechada). Próximo: semana 4, CNES (CAPS e habilitações)
-para cruzar internação × rede.
+Dashboard AI/BI publicado (semana 3 fechada) e silver com expectations num pipeline Lakeflow
+(semana 2 fechada). Próximo: semana 4, CNES (CAPS e habilitações) para cruzar internação × rede.

@@ -1,0 +1,28 @@
+# Bundle (Declarative Automation Bundle) do lakehouse: recursos do Databricks versionados.
+# Por enquanto só o pipeline da silver; o Job agendado entra aqui na semana 5.
+#
+# O workspace vem do perfil da CLI (sem host fixo aqui):
+#   databricks bundle deploy --profile DEFAULT
+#   databricks bundle run silver_sih --profile DEFAULT
+
+bundle:
+  name: lakehouse_saude_mental
+
+include:
+  - databricks/resources/*.yml
+
+# Só o código do Databricks vai para o workspace (data/ e .venv/ já ficam fora pelo .gitignore).
+sync:
+  exclude:
+    - docs/**
+    - ingestion/**
+
+variables:
+  catalog:
+    description: Catálogo do lakehouse (na Free Edition sem catálogo próprio, use workspace)
+    default: saude_mental
+
+targets:
+  dev:
+    mode: development # nomes prefixados com [dev <usuário>]
+    default: true
